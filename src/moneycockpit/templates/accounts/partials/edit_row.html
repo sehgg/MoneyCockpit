@@ -1,0 +1,34 @@
+<tr id="account-{{ account.id }}" class="bg-indigo-50">
+  <td colspan="3" class="px-4 py-2">
+    <form
+      hx-put="/accounts/{{ account.id }}"
+      hx-target="#account-{{ account.id }}"
+      hx-swap="outerHTML"
+      class="flex items-center gap-3">
+      <input
+        type="text"
+        name="name"
+        value="{{ account.name }}"
+        required
+        autofocus
+        class="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+      {% if error %}
+        <span class="text-xs text-red-600">{{ error }}</span>
+      {% endif %}
+      <button
+        type="submit"
+        class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 transition-colors">
+        Speichern
+      </button>
+      <button
+        type="button"
+        hx-get="/accounts/{{ account.id }}/view"
+        hx-target="#account-{{ account.id }}"
+        hx-swap="outerHTML"
+        class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+        Abbrechen
+      </button>
+    </form>
+  </td>
+  <td></td>
+</tr>

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+{% block title %}Dashboard – MoneyCockpit{% endblock %}
+
+{% block content %}
+
+{# ── Inject chart data before charts render ─────────────────────────────── #}
+<script>
+  window.BALANCE_DATA  = {{ balance_dict  | tojson }};
+  window.CATEGORY_DATA = {{ category_dict | tojson }};
+  window.ACCOUNT_DATA  = {{ account_dict  | tojson }};
+</script>
+
+{# ── Header + period filter ──────────────────────────────────────────────── #}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <h1 class="text-2xl font-bold">Dashboard</h1>
+
+  <div class="flex items-center gap-2 flex-wrap">
+    {# Period tabs #}
+    {% for p, label in [("week","Woche"),("month","Monat"),("quarter","Quartal"),("year","Jahr")] %}
+      <a href="/dashboard?period={{ p }}&year={{ data.year }}&month={{ data.month }}"
+         class="px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
+                {% if data.period == p %}bg-indigo-600 text-white{% else %}border border-gray-300 text-gray-600 hover:bg-gray-50{% endif %}">
+        {{ label }}
+      </a>
+    {% endfor %}
+
+    {# Prev / label / Next navigation (hidden for week) #}
+    {% if data.period != "week" %}
+      <div class="flex items-center gap-1 ml-2">
+        <a href="/dashboard?period={{ data.period }}&year={{ data.prev_year }}&month={{ data.prev_month }}"
+           class="rounded-lg border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 transition-colors">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </a>
+        <span class="px-3 text-sm font-medium text-gray-700 min-w-[120px] text-center">
+          {{ data.period_label }}
+        </span>
+        <a href="/dashboard?period={{ data.period }}&year={{ data.next_year }}&month={{ data.next_month }}"
+           class="rounded-lg border border-gray-300 p-1.5 text-gray-600 hover:bg-gray-50 transition-colors">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+    {% else %}
+      <span class="ml-2 px-3 text-sm font-medium text-gray-700">{{ data.period_label }}</span>
+    {% endif %}
+  </div>
+</div>
+
+{# ── KPI cards ───────────────────────────────────────────────────────────── #}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  {# Income #}
+  <div class="rounded-xl border border-gray-200 bg-white p-4">
+    <div class="flex items-center gap-2 mb-2 text-green-600">
+      <i data-lucide="trending-up" class="w-4 h-4"></i>
+      <span class="text-xs font-medium uppercase tracking-wide">Einnahmen</span>
+    </div>
+    <p class="text-2xl font-bold text-green-600">
+      {{ "%.2f"|format(data.total_income) | replace(".", ",") }} €
+    </p>
+  </div>
+
+  {# Expenses #}
+  <div class="rounded-xl border border-gray-200 bg-white p-4">
+    <div class="flex items-center gap-2 mb-2 text-red-500">
+      <i data-lucide="trending-down" class="w-4 h-4"></i>
+      <span class="text-xs font-medium uppercase tracking-wide">Ausgaben</span>
+    </div>
+    <p class="text-2xl font-bold text-red-500">
+      {{ "%.2f"|format(data.total_expenses) | replace(".", ",") }} €
+    </p>
+  </div>
+
+  {# Net #}
+  <div class="rounded-xl border border-gray-200 bg-white p-4">
+    <div class="flex items-center gap-2 mb-2 {{ 'text-green-600' if data.net_change >= 0 else 'text-red-500' }}">
+      <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
+      <span class="text-xs font-medium uppercase tracking-wide">Netto</span>
+    </div>
+    <p class="text-2xl font-bold {{ 'text-green-600' if data.net_change >= 0 else 'text-red-500' }}">
+      {{ "+" if data.net_change >= 0 else "" }}{{ "%.2f"|format(data.net_change) | replace(".", ",") }} €
+    </p>
+  </div>
+
+  {# Closing balance #}
+  <div class="rounded-xl border border-gray-200 bg-white p-4">
+    <div class="flex items-center gap-2 mb-2 text-indigo-600">
+      <i data-lucide="landmark" class="w-4 h-4"></i>
+      <span class="text-xs font-medium uppercase tracking-wide">Kontostand</span>
+    </div>
+    <p class="text-2xl font-bold text-indigo-600">
+      {{ "%.2f"|format(data.closing_balance) | replace(".", ",") }} €
+    </p>
+  </div>
+</div>
+
+{# ── Balance line chart ──────────────────────────────────────────────────── #}
+<div class="rounded-xl border border-gray-200 bg-white p-5 mb-6">
+  <h2 class="text-sm font-semibold text-gray-700 mb-4">Kontostand Verlauf</h2>
+  {% if balance_dict.labels %}
+    <div style="height: 280px; position: relative;">
+      <canvas id="balanceChart"></canvas>
+    </div>
+  {% else %}
+    <p class="text-sm text-gray-400 py-12 text-center">Keine Transaktionen im gewählten Zeitraum.</p>
+  {% endif %}
+</div>
+
+{# ── Two bar charts ──────────────────────────────────────────────────────── #}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+  {# Expenses by category #}
+  <div class="rounded-xl border border-gray-200 bg-white p-5">
+    <h2 class="text-sm font-semibold text-gray-700 mb-4">Ausgaben nach Kategorie</h2>
+    {% if category_dict.labels %}
+      <div style="height: 240px; position: relative;">
+        <canvas id="categoryChart"></canvas>
+      </div>
+    {% else %}
+      <p class="text-sm text-gray-400 py-10 text-center">Keine kategorisierten Ausgaben.</p>
+    {% endif %}
+  </div>
+
+  {# Expenses by account #}
+  <div class="rounded-xl border border-gray-200 bg-white p-5">
+    <h2 class="text-sm font-semibold text-gray-700 mb-4">Ausgaben nach Konto</h2>
+    {% if account_dict.labels %}
+      <div style="height: 240px; position: relative;">
+        <canvas id="accountChart"></canvas>
+      </div>
+    {% else %}
+      <p class="text-sm text-gray-400 py-10 text-center">Keine Ausgaben im gewählten Zeitraum.</p>
+    {% endif %}
+  </div>
+
+</div>
+
+{% endblock %}

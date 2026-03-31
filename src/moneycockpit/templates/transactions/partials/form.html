@@ -1,0 +1,132 @@
+{% set is_edit = transaction is not none %}
+<div class="rounded-xl border border-indigo-200 bg-indigo-50 p-5">
+  <h3 class="text-sm font-semibold mb-4">
+    {{ "Transaktion bearbeiten" if is_edit else "Neue Transaktion" }}
+  </h3>
+
+  <form
+    {% if is_edit %}
+      hx-put="/transactions/{{ transaction.id }}"
+      hx-target="#form-slot"
+      hx-swap="innerHTML"
+    {% else %}
+      hx-post="/transactions"
+      hx-target="#transactions-body"
+      hx-swap="afterbegin"
+    {% endif %}
+    class="grid grid-cols-2 gap-4">
+
+    {% if error %}
+      <p class="col-span-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+        {{ error }}
+      </p>
+    {% endif %}
+
+    <!-- Type -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Typ</label>
+      <div class="flex rounded-lg border border-gray-300 overflow-hidden bg-white">
+        <label class="flex-1 text-center cursor-pointer">
+          <input type="radio" name="type" value="expense" class="sr-only peer"
+            {% if not is_edit or transaction.type == "expense" %}checked{% endif %} />
+          <span class="block px-3 py-2 text-sm font-medium text-gray-600
+                       peer-checked:bg-red-500 peer-checked:text-white transition-colors">
+            Ausgabe
+          </span>
+        </label>
+        <label class="flex-1 text-center cursor-pointer border-l border-gray-300">
+          <input type="radio" name="type" value="income" class="sr-only peer"
+            {% if is_edit and transaction.type == "income" %}checked{% endif %} />
+          <span class="block px-3 py-2 text-sm font-medium text-gray-600
+                       peer-checked:bg-green-500 peer-checked:text-white transition-colors">
+            Einnahme
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Amount -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Betrag (€)</label>
+      <input
+        type="number"
+        name="amount"
+        value="{{ transaction.amount if is_edit else '' }}"
+        step="0.01"
+        min="0.01"
+        placeholder="0,00"
+        required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Date -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Datum</label>
+      <input
+        type="date"
+        name="date"
+        value="{{ transaction.date if is_edit else '' }}"
+        required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Account -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Konto</label>
+      <select
+        name="account_id"
+        required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        {% for account in accounts %}
+          <option value="{{ account.id }}"
+            {% if is_edit and transaction.account_id == account.id %}selected{% endif %}>
+            {{ account.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Category -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Kategorie</label>
+      <select
+        name="category_id"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="">– Keine –</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}"
+            {% if is_edit and transaction.category_id == cat.id %}selected{% endif %}>
+            {{ cat.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Description -->
+    <div class="col-span-2">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Beschreibung</label>
+      <input
+        type="text"
+        name="description"
+        value="{{ transaction.description if is_edit and transaction.description else '' }}"
+        placeholder="Optional"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Actions -->
+    <div class="col-span-2 flex gap-3">
+      <button
+        type="submit"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors">
+        {{ "Speichern" if is_edit else "Hinzufügen" }}
+      </button>
+      <button
+        type="button"
+        onclick="document.getElementById('form-slot').innerHTML = ''"
+        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+        Abbrechen
+      </button>
+    </div>
+
+  </form>
+</div>

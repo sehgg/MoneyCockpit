@@ -1,0 +1,146 @@
+"""Transactions router: full-page and HTMX-partial endpoints."""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, Query
+from fastapi.requests import Request
+from fastapi.responses import HTMLResponse
+
+from moneycockpit.database import get_db
+from moneycockpit.services import accounts as accounts_svc
+from moneycockpit.services import categories as categories_svc
+from moneycockpit.services import transactions as svc
+from moneycockpit.templating import templates
+
+router = APIRouter(prefix="/transactions", tags=["transactions"])
+
+DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
+
+
+def _form_ctx(db: sqlite3.Connection) -> dict:
+    """Return context data needed to render the transaction form selects."""
+    return {
+        "accounts": accounts_svc.list_accounts(db),
+        "categories": categories_svc.list_categories(db),
+    }
+
+
+@router.get("", response_class=HTMLResponse)
+def transactions_page(
+    request: Request,
+    db: DbDep,
+    account_id: Annotated[int | None, Query()] = None,
+    type_filter: Annotated[str | None, Query()] = None,
+    date_from: Annotated[str | None, Query()] = None,
+    date_to: Annotated[str | None, Query()] = None,
+) -> HTMLResponse:
+    """Render the full transactions page with optional filters."""
+    transactions = svc.list_transactions(
+        db,
+        account_id=account_id,
+        type_filter=type_filter,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    ctx = _form_ctx(db)
+    ctx.update(
+        {
+            "transactions": transactions,
+            "filter_account_id": account_id,
+            "filter_type": type_filter,
+            "filter_date_from": date_from or "",
+            "filter_date_to": date_to or "",
+        }
+    )
+    return templates.TemplateResponse(request, "transactions/index.html", ctx)
+
+
+@router.get("/new", response_class=HTMLResponse)
+def transactions_new_form(request: Request, db: DbDep) -> HTMLResponse:
+    """Return the create-transaction form fragment."""
+    ctx = _form_ctx(db)
+    ctx.update({"transaction": None, "error": None})
+    return templates.TemplateResponse(request, "transactions/partials/form.html", ctx)
+
+
+@router.post("", response_class=HTMLResponse)
+def transactions_create(
+    request: Request,
+    db: DbDep,
+    account_id: Annotated[int, Form()],
+    type_: Annotated[str, Form(alias="type")],
+    amount: Annotated[float, Form()],
+    date: Annotated[str, Form()],
+    category_id: Annotated[int | None, Form()] = None,
+    description: Annotated[str | None, Form()] = None,
+) -> HTMLResponse:
+    """Create a transaction and return the new row (+ OOB form clear)."""
+    tx = svc.create_transaction(
+        db,
+        account_id=account_id,
+        type_=type_,
+        amount=amount,
+        date=date,
+        category_id=category_id or None,
+        description=description or None,
+    )
+    return templates.TemplateResponse(
+        request, "transactions/partials/row_oob.html", {"transaction": tx}
+    )
+
+
+@router.get("/{transaction_id}/edit", response_class=HTMLResponse)
+def transactions_edit_form(
+    request: Request, transaction_id: int, db: DbDep
+) -> HTMLResponse:
+    """Return the edit-transaction form fragment."""
+    tx = svc.get_transaction(db, transaction_id)
+    if tx is None:
+        return HTMLResponse(status_code=404)
+    ctx = _form_ctx(db)
+    ctx.update({"transaction": tx, "error": None})
+    return templates.TemplateResponse(request, "transactions/partials/form.html", ctx)
+
+
+@router.put("/{transaction_id}", response_class=HTMLResponse)
+def transactions_update(
+    request: Request,
+    transaction_id: int,
+    db: DbDep,
+    account_id: Annotated[int, Form()],
+    type_: Annotated[str, Form(alias="type")],
+    amount: Annotated[float, Form()],
+    date: Annotated[str, Form()],
+    category_id: Annotated[int | None, Form()] = None,
+    description: Annotated[str | None, Form()] = None,
+) -> HTMLResponse:
+    """Update a transaction and return the updated row (+ OOB form clear)."""
+    tx = svc.update_transaction(
+        db,
+        transaction_id,
+        account_id=account_id,
+        type_=type_,
+        amount=amount,
+        date=date,
+        category_id=category_id or None,
+        description=description or None,
+    )
+    if tx is None:
+        return HTMLResponse(status_code=404)
+    return templates.TemplateResponse(
+        request,
+        "transactions/partials/row_oob.html",
+        {"transaction": tx, "is_update": True},
+    )
+
+
+@router.delete("/{transaction_id}", response_class=HTMLResponse)
+def transactions_delete(
+    request: Request, transaction_id: int, db: DbDep
+) -> HTMLResponse:
+    """Delete a transaction. Returns empty content (HTMX removes the row)."""
+    svc.delete_transaction(db, transaction_id)
+    return HTMLResponse(content="")

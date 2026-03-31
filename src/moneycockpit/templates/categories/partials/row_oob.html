@@ -1,0 +1,46 @@
+{% if is_update %}
+  {# Update: main content is empty (clears #form-slot via innerHTML swap on the form).
+     OOB swap replaces the existing category row. #}
+  <tr id="category-{{ category.id }}" hx-swap-oob="outerHTML:#category-{{ category.id }}"
+      class="hover:bg-gray-50 transition-colors">
+    <td class="px-4 py-3 font-medium">{{ category.name }}</td>
+    <td class="px-4 py-3">
+      <div class="inline-flex items-center gap-2 rounded-full px-2 py-1 text-xs"
+           style="background-color: {{ category.color }}22; color: {{ category.color }}">
+        <i data-lucide="{{ category.icon }}" class="w-3.5 h-3.5"></i>
+        {{ category.icon }}
+      </div>
+    </td>
+    <td class="px-4 py-3">
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 rounded-full border border-gray-200"
+             style="background-color: {{ category.color }}"></div>
+        <span class="text-xs text-gray-500 font-mono">{{ category.color }}</span>
+      </div>
+    </td>
+    <td class="px-4 py-3 text-right">
+      <div class="flex items-center justify-end gap-2">
+        <button
+          hx-get="/categories/{{ category.id }}/edit"
+          hx-target="#form-slot"
+          hx-swap="innerHTML"
+          class="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+        </button>
+        <button
+          hx-delete="/categories/{{ category.id }}"
+          hx-target="#category-{{ category.id }}"
+          hx-swap="outerHTML"
+          hx-confirm="Kategorie „{{ category.name }}" löschen?"
+          class="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50 transition-colors">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </td>
+  </tr>
+{% else %}
+  {# Create: main content is the new <tr> (goes into #categories-body afterbegin).
+     OOB swap clears the form panel. #}
+  {% include "categories/partials/row.html" %}
+  <div id="form-slot" hx-swap-oob="true"></div>
+{% endif %}

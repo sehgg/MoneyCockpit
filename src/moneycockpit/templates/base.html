@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MoneyCockpit{% endblock %}</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+
+  <!-- Custom JS -->
+  <script src="/static/app.js" defer></script>
+
+  <script>
+    // Initialise Lucide icons after every HTMX swap
+    document.addEventListener("DOMContentLoaded", () => lucide.createIcons());
+    document.addEventListener("htmx:afterSwap", () => lucide.createIcons());
+  </script>
+
+  <style>
+    [x-cloak] { display: none !important; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen flex">
+
+  <!-- Sidebar -->
+  <aside class="w-56 bg-white border-r border-gray-200 flex flex-col py-6 px-4 shrink-0">
+    <div class="flex items-center gap-2 mb-8 px-2">
+      <i data-lucide="gauge" class="w-5 h-5 text-indigo-600"></i>
+      <span class="font-bold text-lg tracking-tight">MoneyCockpit</span>
+    </div>
+
+    <nav class="flex flex-col gap-1 text-sm font-medium">
+      <a href="/dashboard"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
+                {% if active_page == 'dashboard' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        Dashboard
+      </a>
+      <a href="/transactions"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
+                {% if active_page == 'transactions' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">
+        <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+        Transaktionen
+      </a>
+      <a href="/accounts"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
+                {% if active_page == 'accounts' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">
+        <i data-lucide="landmark" class="w-4 h-4"></i>
+        Konten
+      </a>
+      <a href="/categories"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
+                {% if active_page == 'categories' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">
+        <i data-lucide="tag" class="w-4 h-4"></i>
+        Kategorien
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="flex-1 overflow-y-auto">
+    <div class="max-w-5xl mx-auto px-6 py-8">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+</body>
+</html>

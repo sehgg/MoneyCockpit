@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+## Project Overview
+
+A **local-first personal budget tracker** ("MoneyCockpit") running entirely on macOS with a modern html-based UI.
+All data stays on the user's machine (`~/.moneycockpit/MoneyCockpit.db`) – no cloud, no external services, no accounts.
+
+**Purpose:** Track income and expenses across multiple accounts with category management,
+recurring transactions, budget limits, and a monthly dashboard.
+
+## Project Structure
+
+```
+moneycockpit/
+├── CLAUDE.md                    # This file – project brief for Claude Code
+├── README.md                    # Project readme
+├── pyproject.toml               # Python project config, dependencies
+├── .gitignore
+│
+├── .claude/
+│   └── rules/
+│       ├── coding-python.md     # Python coding conventions
+│       ├── git-conventions.md   # Git and commit conventions
+│       └── database.md          # Database rules
+│
+├── docs/
+│   ├── features/                # Feature specs and acceptance criteria
+│   ├── schema/                  # Database schema documentation
+│   ├── roadmap/                 # Feature roadmap and phases
+│   └── decisions/               # Architecture Decision Records (ADRs)
+│
+├── src/
+│   ├── backend/
+│   └── frontend/
+│
+└── tests/
+```
+
+## Feature list
+
+### Core
+1. **Accounts** – CRUD (Default: `Giro`, `Kreditkarte`, `Haushalt`)
+2. **Categories** – CRUD with icon/color, seeded defaults
+3. **Transactions** – CRUD Income/expense entries linked to account + category
+
+### Visualization
+4. **Dashboard** – Landing page with monthly overview: line for balance per account and overall (including trendline for overall balance), bar expenses per category, bar expenses per account
+5. **Filter** – Filter Dashboard by week, month, quarter, year
+
+### Management
+6. **Budgets** – Monthly limits per category with progress bars
+7. **Planned transactions** - Future incomes and expenses to plan balances
+8. **Recurring Transactions** – Templates that auto-generate entries
+
+### Automation
+8. **CSV Import/Export** – Import bank statements, export for backup
+
+## Rules and Conventions
+
+* Any financial data must always stay on the local machine.
+
+### Language rules
+
+| Context                             | Language   |
+|-------------------------------------|------------|
+| All code                            | English    |
+| Variable / function / class names   | English    |
+| Code comments & docstrings          | English    |
+| Git commit messages                 | English    |
+| UI text (labels, buttons, messages) | **German** |
+| API error messages returned to UI   | English.   |
+| Documentation files                 | English    |
+| File / folder names                 | English    |

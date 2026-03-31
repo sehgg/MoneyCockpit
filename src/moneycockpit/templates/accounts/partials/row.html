@@ -1,0 +1,27 @@
+<tr id="account-{{ account.id }}" class="hover:bg-gray-50 transition-colors">
+  <td class="px-4 py-3 font-medium">{{ account.name }}</td>
+  <td class="px-4 py-3 text-right text-gray-500">{{ account.transaction_count }}</td>
+  <td class="px-4 py-3 text-gray-500">{{ account.created_at[:10] }}</td>
+  <td class="px-4 py-3 text-right">
+    <div class="flex items-center justify-end gap-2">
+      {% if error is defined and error %}
+        <span class="text-xs text-red-600">{{ error }}</span>
+      {% endif %}
+      <button
+        hx-get="/accounts/{{ account.id }}/edit"
+        hx-target="#account-{{ account.id }}"
+        hx-swap="outerHTML"
+        class="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors">
+        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+      </button>
+      <button
+        hx-delete="/accounts/{{ account.id }}"
+        hx-target="#account-{{ account.id }}"
+        hx-swap="outerHTML"
+        hx-confirm="Konto „{{ account.name }}" wirklich löschen?"
+        class="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50 transition-colors">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </td>
+</tr>

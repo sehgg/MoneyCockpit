@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set active_page = "accounts" %}
+{% block title %}Konten – MoneyCockpit{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Konten</h1>
+  <button
+    hx-get="/accounts/new"
+    hx-target="#form-slot"
+    hx-swap="innerHTML"
+    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors">
+    <i data-lucide="plus" class="w-4 h-4"></i>
+    Neues Konto
+  </button>
+</div>
+
+<!-- Form panel (loaded via HTMX) -->
+<div id="form-slot" class="mb-6"></div>
+
+<!-- Accounts table -->
+<div class="rounded-xl border border-gray-200 bg-white overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50 border-b border-gray-200">
+      <tr>
+        <th class="px-4 py-3 text-left font-medium text-gray-500">Name</th>
+        <th class="px-4 py-3 text-right font-medium text-gray-500">Transaktionen</th>
+        <th class="px-4 py-3 text-left font-medium text-gray-500">Angelegt am</th>
+        <th class="px-4 py-3"></th>
+      </tr>
+    </thead>
+    <tbody id="accounts-body" class="divide-y divide-gray-100">
+      {% for account in accounts %}
+        {% include "accounts/partials/row.html" %}
+      {% else %}
+        <tr>
+          <td colspan="4" class="px-4 py-8 text-center text-gray-400">
+            Noch keine Konten angelegt.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

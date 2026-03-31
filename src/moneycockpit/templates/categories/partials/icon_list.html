@@ -1,0 +1,17 @@
+{% for icon in icons %}
+  <div class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 pl-2 pr-1 py-1 text-xs text-gray-700">
+    <i data-lucide="{{ icon.name }}" class="w-3.5 h-3.5 shrink-0"></i>
+    <span>{{ icon.label }}</span>
+    <span class="text-gray-400 font-mono text-[10px]">({{ icon.name }})</span>
+    <button
+      hx-delete="/categories/icons/{{ icon.id }}"
+      hx-target="closest div"
+      hx-swap="outerHTML"
+      hx-confirm="Icon „{{ icon.label }}" entfernen?"
+      class="ml-1 rounded-full p-0.5 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+      <i data-lucide="x" class="w-3 h-3"></i>
+    </button>
+  </div>
+{% else %}
+  <p class="text-sm text-gray-400">Keine Icons vorhanden.</p>
+{% endfor %}

@@ -1,0 +1,42 @@
+<tr id="transaction-{{ tx.id }}" class="hover:bg-gray-50 transition-colors">
+  <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ tx.date }}</td>
+  <td class="px-4 py-3">
+    <span class="text-gray-900">{{ tx.description or "–" }}</span>
+  </td>
+  <td class="px-4 py-3 text-gray-600">{{ tx.account_name }}</td>
+  <td class="px-4 py-3">
+    {% if tx.category_name %}
+      <div class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
+           style="background-color: {{ tx.category_color }}22; color: {{ tx.category_color }}">
+        <i data-lucide="{{ tx.category_icon }}" class="w-3 h-3"></i>
+        {{ tx.category_name }}
+      </div>
+    {% else %}
+      <span class="text-gray-400 text-xs">–</span>
+    {% endif %}
+  </td>
+  <td class="px-4 py-3 text-right font-medium whitespace-nowrap
+             {{ 'text-green-600' if tx.type == 'income' else 'text-red-600' }}">
+    {{ "+" if tx.type == "income" else "−" }}
+    {{ "%.2f"|format(tx.amount) | replace(".", ",") }} €
+  </td>
+  <td class="px-4 py-3 text-right">
+    <div class="flex items-center justify-end gap-2">
+      <button
+        hx-get="/transactions/{{ tx.id }}/edit"
+        hx-target="#form-slot"
+        hx-swap="innerHTML"
+        class="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors">
+        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+      </button>
+      <button
+        hx-delete="/transactions/{{ tx.id }}"
+        hx-target="#transaction-{{ tx.id }}"
+        hx-swap="outerHTML"
+        hx-confirm="Transaktion wirklich löschen?"
+        class="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50 transition-colors">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </td>
+</tr>
