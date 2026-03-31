@@ -6,7 +6,7 @@ A **local-first personal budget tracker** ("MoneyCockpit") running entirely on m
 All data stays on the user's machine (`~/.moneycockpit/MoneyCockpit.db`) – no cloud, no external services, no accounts.
 
 **Purpose:** Track income and expenses across multiple accounts with category management,
-recurring transactions, budget limits, and a monthly dashboard.
+recurring transactions, budget limits, and a time-period dashboard.
 
 ## Project Structure
 
@@ -30,8 +30,13 @@ moneycockpit/
 │   └── decisions/               # Architecture Decision Records (ADRs)
 │
 ├── src/
-│   ├── backend/
-│   └── frontend/
+│   └── moneycockpit/
+│       ├── models/
+│       ├── services/
+│       ├── routers/
+│       ├── templates/
+│       ├── static/
+│       └── migrations/
 │
 └── tests/
 ```
@@ -44,13 +49,12 @@ moneycockpit/
 3. **Transactions** – CRUD Income/expense entries linked to account + category
 
 ### Visualization
-4. **Dashboard** – Landing page with monthly overview: line for balance per account and overall (including trendline for overall balance), bar expenses per category, bar expenses per account
-5. **Filter** – Filter Dashboard by week, month, quarter, year
+4. **Dashboard** – Landing page with time-period overview (week, month, quarter, year): KPI cards, line for balance per account and overall (including trendline for overall balance), bar expenses per category, bar expenses per account
 
 ### Management
-6. **Budgets** – Monthly limits per category with progress bars
-7. **Planned transactions** - Future incomes and expenses to plan balances
-8. **Recurring Transactions** – Templates that auto-generate entries
+5. **Budgets** – Monthly limits per category with progress bars
+6. **Planned transactions** - Future incomes and expenses to plan balances
+7. **Recurring Transactions** – Templates that auto-generate entries
 
 ### Automation
 8. **CSV Import/Export** – Import bank statements, export for backup

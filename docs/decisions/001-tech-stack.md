@@ -30,7 +30,7 @@ MoneyCockpit is a local-first macOS desktop app with an HTML-based UI. It runs e
 
 **Jinja2** (server-side rendering) was chosen over a JavaScript framework because it eliminates all client-side state management complexity and works naturally with HTMX.
 
-**HTMX** replaces the need for a SPA framework. Dynamic UI updates (form submissions, row inserts, row deletions) are handled by returning HTML fragments from the server, which HTMX swaps into the page. This keeps the frontend simple and the entire app in one language (Python + HTML).
+**HTMX** replaces the need for a SPA framework. See [ADR-003](003-frontend-htmx.md) for the full rationale and HTMX patterns used.
 
 **Tailwind CSS via CDN** avoids any build step. The Play CDN is acceptable for a local dev app where network access is available; for a fully offline build a pre-generated CSS file could replace it later.
 
