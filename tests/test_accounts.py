@@ -9,7 +9,6 @@ from fastapi.testclient import TestClient
 
 from moneycockpit.services import accounts as svc
 
-
 # ---------------------------------------------------------------------------
 # Service tests
 # ---------------------------------------------------------------------------

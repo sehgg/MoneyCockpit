@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from moneycockpit.app import app
-from moneycockpit.database import get_db, _run_migrations
+from moneycockpit.database import _run_migrations, get_db
 from moneycockpit.seed import _seed_accounts, _seed_categories, _seed_icons
 
 
