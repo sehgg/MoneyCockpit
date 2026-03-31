@@ -1,0 +1,21 @@
+<div id="profile-list">
+  {% if profiles %}
+    <ul class="divide-y divide-gray-100">
+      {% for profile in profiles %}
+        <li class="flex items-center justify-between py-2">
+          <span class="text-sm text-gray-700">{{ profile.name }}</span>
+          <button
+            hx-delete="/csv-import/profiles/{{ profile.id }}"
+            hx-target="#profile-list"
+            hx-swap="outerHTML"
+            hx-confirm="Profil „{{ profile.name }}" wirklich löschen?"
+            class="text-gray-400 hover:text-red-500 transition-colors">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-sm text-gray-400">Noch keine Profile gespeichert.</p>
+  {% endif %}
+</div>
