@@ -73,7 +73,7 @@ def csv_import_page(request: Request, db: DbDep) -> HTMLResponse:
 
 
 @router.post("/map", response_class=HTMLResponse)
-async def csv_import_map(
+def csv_import_map(
     request: Request,
     db: DbDep,
     file: Annotated[UploadFile, File()],
@@ -87,7 +87,7 @@ async def csv_import_map(
     If a ``profile_id`` is supplied the mapping fields are pre-filled from that
     profile.
     """
-    data = await file.read()
+    data = file.file.read()
     temp_id = _save_temp_file(data)
 
     headers, _ = svc.parse_csv(
