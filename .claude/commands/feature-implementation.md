@@ -35,4 +35,4 @@ Write the minimum code to make all tests pass. Run `pytest -v` to confirm.
 1. `ruff check . --fix && ruff format .`
 2. `pytest -v`
 3. Manual smoke test if UI was changed
-4. Commit following the git conventions
+4. Commit following the git conventions (Make sure to commit the code changes and the test changes)
