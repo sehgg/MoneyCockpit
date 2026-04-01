@@ -526,6 +526,37 @@ class TestConfirmStep:
         ).fetchone()[0]
         assert count == 3
 
+    def test_description_override_is_persisted(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        temp_id = _upload_csv(client, account_id)
+        data = _mapping_form(account_id, temp_id)
+        # Override first row's description
+        data["row_description"] = ["Angepasste Beschreibung", "Gehalt", ""]
+        data["row_category_id"] = ["", "", ""]
+        client.post("/csv-import/confirm", data=data)
+        row = conn.execute(
+            "SELECT description FROM transactions WHERE description = 'Angepasste Beschreibung'"
+        ).fetchone()
+        assert row is not None
+
+    def test_category_override_is_persisted(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        cat_id = conn.execute("SELECT id FROM categories LIMIT 1").fetchone()[0]
+        temp_id = _upload_csv(client, account_id)
+        data = _mapping_form(account_id, temp_id)
+        data["row_description"] = ["Supermarkt", "Gehalt", ""]
+        data["row_category_id"] = [str(cat_id), "", ""]
+        client.post("/csv-import/confirm", data=data)
+        row = conn.execute(
+            "SELECT category_id FROM transactions WHERE description = 'Supermarkt'"
+        ).fetchone()
+        assert row is not None
+        assert row["category_id"] == cat_id
+
 
 # ---------------------------------------------------------------------------
 # Router – profile endpoints

@@ -57,6 +57,8 @@ class MappedRow:
     description: str | None
     category_name: str | None
     is_duplicate: bool = False
+    category_id_override: int | None = None
+    category_override_applied: bool = False
 
 
 @dataclass
@@ -221,14 +223,17 @@ def execute_import(
             skipped += 1
             continue
 
-        category_id: int | None = None
-        if row.category_name:
-            cat_row = conn.execute(
-                "SELECT id FROM categories WHERE LOWER(name) = LOWER(?)",
-                (row.category_name,),
-            ).fetchone()
-            if cat_row:
-                category_id = cat_row["id"]
+        if row.category_override_applied:
+            category_id: int | None = row.category_id_override
+        else:
+            category_id = None
+            if row.category_name:
+                cat_row = conn.execute(
+                    "SELECT id FROM categories WHERE LOWER(name) = LOWER(?)",
+                    (row.category_name,),
+                ).fetchone()
+                if cat_row:
+                    category_id = cat_row["id"]
 
         conn.execute(
             """INSERT INTO transactions

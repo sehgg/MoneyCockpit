@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse
 
 from moneycockpit.database import get_db
 from moneycockpit.services import accounts as accounts_svc
+from moneycockpit.services import categories as categories_svc
 from moneycockpit.services import csv_import as svc
 from moneycockpit.services.csv_import import ColumnMapping
 from moneycockpit.templating import templates
@@ -146,6 +147,7 @@ def csv_import_preview(
         "csv_import/preview.html",
         {
             "rows": rows,
+            "categories": categories_svc.list_categories(db),
             "temp_id": temp_id,
             "account_id": account_id,
             "date_column": date_column,
@@ -181,6 +183,8 @@ def csv_import_confirm(
     csv_encoding: Annotated[str, Form()] = "utf-8",
     excluded_rows: Annotated[list[int] | None, Form()] = None,
     save_profile_name: Annotated[str | None, Form()] = None,
+    row_description: Annotated[list[str], Form()] = [],
+    row_category_id: Annotated[list[str], Form()] = [],
 ) -> HTMLResponse:
     """Execute the import and render the summary page."""
     _, raw_rows = svc.parse_csv(
@@ -192,6 +196,15 @@ def csv_import_confirm(
     )
     rows = svc.map_rows(raw_rows, mapping)
     rows = svc.detect_duplicates(db, account_id, rows)
+
+    # Apply per-row description and category overrides from the preview form
+    for idx, row in enumerate(rows):
+        if idx < len(row_description):
+            row.description = row_description[idx].strip() or None
+        if idx < len(row_category_id):
+            raw_cat = row_category_id[idx].strip()
+            row.category_id_override = int(raw_cat) if raw_cat else None
+            row.category_override_applied = True
 
     # Apply manual exclusions from the preview step
     excluded_set = set(excluded_rows or [])
