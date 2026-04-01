@@ -45,11 +45,12 @@ Confirm import → Transactions created
 - Unmapped columns are ignored and not stored.
 - The user can optionally save the mapping as a named **import profile** for future use.
 
-### Step 3 – Preview & Duplicate Detection
+### Step 3 – Preview, Editing & Duplicate Detection
 
 - A preview table shows all rows that would be imported after mapping.
 - Each row is checked against existing transactions on the selected account. A row is considered a duplicate when `date`, `amount`, and `description` all match an existing transaction.
 - Duplicate rows are highlighted and excluded from import by default. The user can manually re-include them.
+- The user can edit **description** and **category** for every row directly in the preview table, regardless of whether a description or category column was mapped. These edits override the mapped values when the import is confirmed.
 
 ### Step 4 – Confirm Import
 
