@@ -175,3 +175,18 @@ def delete_transaction(conn: sqlite3.Connection, transaction_id: int) -> None:
         transaction_id: The transaction's primary key.
     """
     conn.execute("DELETE FROM transactions WHERE id = ?", (transaction_id,))
+
+
+def bulk_delete_transactions(
+    conn: sqlite3.Connection, ids: list[int]
+) -> None:
+    """Delete multiple transactions by primary key.
+
+    Args:
+        conn: An open database connection.
+        ids: List of transaction primary keys to delete. Empty list is a no-op.
+    """
+    if not ids:
+        return
+    placeholders = ",".join("?" * len(ids))
+    conn.execute(f"DELETE FROM transactions WHERE id IN ({placeholders})", ids)

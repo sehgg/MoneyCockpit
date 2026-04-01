@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Query
 from fastapi.requests import Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from moneycockpit.database import get_db
 from moneycockpit.services import accounts as accounts_svc
@@ -144,3 +144,13 @@ def transactions_delete(
     """Delete a transaction. Returns empty content (HTMX removes the row)."""
     svc.delete_transaction(db, transaction_id)
     return HTMLResponse(content="")
+
+
+@router.post("/bulk-delete")
+def transactions_bulk_delete(
+    db: DbDep,
+    ids: Annotated[list[int] | None, Form()] = None,
+) -> RedirectResponse:
+    """Delete multiple transactions and redirect back to the transactions page."""
+    svc.bulk_delete_transactions(db, ids or [])
+    return RedirectResponse(url="/transactions", status_code=303)

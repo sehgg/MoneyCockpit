@@ -284,3 +284,51 @@ class TestTransactionsDelete:
         r = client.delete(f"/transactions/{tx_id}")
         assert r.status_code == 200
         assert r.text == ""
+
+
+class TestBulkDeleteTransactions:
+    def test_bulk_delete_removes_all_given_ids(self, conn: sqlite3.Connection) -> None:
+        id1 = _insert_tx(conn, amount=10.0)
+        id2 = _insert_tx(conn, amount=20.0)
+        svc.bulk_delete_transactions(conn, [id1, id2])
+        conn.commit()
+        assert svc.get_transaction(conn, id1) is None
+        assert svc.get_transaction(conn, id2) is None
+
+    def test_bulk_delete_only_removes_given_ids(self, conn: sqlite3.Connection) -> None:
+        id1 = _insert_tx(conn, amount=10.0)
+        id2 = _insert_tx(conn, amount=20.0)
+        svc.bulk_delete_transactions(conn, [id1])
+        conn.commit()
+        assert svc.get_transaction(conn, id2) is not None
+
+    def test_bulk_delete_empty_list_does_nothing(
+        self, conn: sqlite3.Connection
+    ) -> None:
+        id1 = _insert_tx(conn)
+        svc.bulk_delete_transactions(conn, [])
+        conn.commit()
+        assert svc.get_transaction(conn, id1) is not None
+
+    def test_router_bulk_delete_redirects(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        tx_id = _insert_tx(conn)
+        r = client.post(
+            "/transactions/bulk-delete",
+            data={"ids": str(tx_id)},
+            follow_redirects=False,
+        )
+        assert r.status_code == 303
+
+    def test_router_bulk_delete_persists_deletion(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        id1 = _insert_tx(conn, amount=10.0)
+        id2 = _insert_tx(conn, amount=20.0)
+        client.post(
+            "/transactions/bulk-delete",
+            data={"ids": [str(id1), str(id2)]},
+        )
+        assert svc.get_transaction(conn, id1) is None
+        assert svc.get_transaction(conn, id2) is None

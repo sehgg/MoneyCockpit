@@ -1,4 +1,8 @@
 <tr id="transaction-{{ tx.id }}" class="hover:bg-gray-50 transition-colors">
+  <td class="px-4 py-3 w-8">
+    <input type="checkbox" name="ids" value="{{ tx.id }}"
+      class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+  </td>
   <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ tx.date }}</td>
   <td class="px-4 py-3">
     <span class="text-gray-900">{{ tx.description or "–" }}</span>

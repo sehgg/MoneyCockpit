@@ -3,6 +3,10 @@
   <tr id="transaction-{{ transaction.id }}"
       hx-swap-oob="outerHTML:#transaction-{{ transaction.id }}"
       class="hover:bg-gray-50 transition-colors">
+    <td class="px-4 py-3 w-8">
+      <input type="checkbox" name="ids" value="{{ transaction.id }}"
+        class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+    </td>
     <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ transaction.date }}</td>
     <td class="px-4 py-3">{{ transaction.description or "–" }}</td>
     <td class="px-4 py-3 text-gray-600">{{ transaction.account_name }}</td>

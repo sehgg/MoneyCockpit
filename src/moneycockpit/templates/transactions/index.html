@@ -56,30 +56,76 @@
   {% endif %}
 </form>
 
-<!-- Transactions table -->
-<div class="rounded-xl border border-gray-200 bg-white overflow-hidden">
-  <table class="w-full text-sm">
-    <thead class="bg-gray-50 border-b border-gray-200">
-      <tr>
-        <th class="px-4 py-3 text-left font-medium text-gray-500">Datum</th>
-        <th class="px-4 py-3 text-left font-medium text-gray-500">Beschreibung</th>
-        <th class="px-4 py-3 text-left font-medium text-gray-500">Konto</th>
-        <th class="px-4 py-3 text-left font-medium text-gray-500">Kategorie</th>
-        <th class="px-4 py-3 text-right font-medium text-gray-500">Betrag</th>
-        <th class="px-4 py-3"></th>
-      </tr>
-    </thead>
-    <tbody id="transactions-body" class="divide-y divide-gray-100">
-      {% for tx in transactions %}
-        {% include "transactions/partials/row.html" %}
-      {% else %}
+<!-- Transactions table with bulk-delete form -->
+<form method="post" action="/transactions/bulk-delete" id="bulk-form">
+  <div class="flex items-center gap-2 mb-2 min-h-8">
+    <span id="bulk-count" class="text-sm text-gray-500 hidden"></span>
+    <button type="submit" id="bulk-delete-btn"
+      onclick="return confirm('Ausgewählte Transaktionen wirklich löschen?')"
+      class="hidden inline-flex items-center gap-1.5 rounded-lg border border-red-200
+             bg-red-50 px-3 py-1.5 text-sm font-medium text-red-600
+             hover:bg-red-100 transition-colors">
+      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      Ausgewählte löschen
+    </button>
+  </div>
+
+  <div class="rounded-xl border border-gray-200 bg-white overflow-hidden">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 border-b border-gray-200">
         <tr>
-          <td colspan="6" class="px-4 py-8 text-center text-gray-400">
-            Keine Transaktionen gefunden.
-          </td>
+          <th class="px-4 py-3 w-8">
+            <input type="checkbox" id="select-all"
+              class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+          </th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Datum</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Beschreibung</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Konto</th>
+          <th class="px-4 py-3 text-left font-medium text-gray-500">Kategorie</th>
+          <th class="px-4 py-3 text-right font-medium text-gray-500">Betrag</th>
+          <th class="px-4 py-3"></th>
         </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+      </thead>
+      <tbody id="transactions-body" class="divide-y divide-gray-100">
+        {% for tx in transactions %}
+          {% include "transactions/partials/row.html" %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-gray-400">
+              Keine Transaktionen gefunden.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</form>
+
+<script>
+  (function () {
+    const selectAll = document.getElementById('select-all');
+    const btn = document.getElementById('bulk-delete-btn');
+    const count = document.getElementById('bulk-count');
+
+    function updateBulkBar() {
+      const checked = document.querySelectorAll('input[name="ids"]:checked');
+      const n = checked.length;
+      btn.classList.toggle('hidden', n === 0);
+      count.classList.toggle('hidden', n === 0);
+      if (n > 0) count.textContent = n + ' ausgewählt';
+    }
+
+    selectAll.addEventListener('change', function () {
+      document.querySelectorAll('input[name="ids"]').forEach(c => c.checked = this.checked);
+      updateBulkBar();
+    });
+
+    document.getElementById('transactions-body').addEventListener('change', function (e) {
+      if (e.target.name === 'ids') {
+        if (!e.target.checked) selectAll.checked = false;
+        updateBulkBar();
+      }
+    });
+  })();
+</script>
 {% endblock %}
