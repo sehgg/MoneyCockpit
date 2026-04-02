@@ -550,12 +550,69 @@ class TestConfirmStep:
         data = _mapping_form(account_id, temp_id)
         data["row_description"] = ["Supermarkt", "Gehalt", ""]
         data["row_category_id"] = [str(cat_id), "", ""]
+        data["row_date"] = ["2026-03-01", "2026-03-15", "2026-03-20"]
+        data["row_amount"] = ["49.99", "2500.00", "12.50"]
+        data["row_type"] = ["expense", "income", "expense"]
         client.post("/csv-import/confirm", data=data)
         row = conn.execute(
             "SELECT category_id FROM transactions WHERE description = 'Supermarkt'"
         ).fetchone()
         assert row is not None
         assert row["category_id"] == cat_id
+
+    def test_date_override_is_persisted(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        temp_id = _upload_csv(client, account_id)
+        data = _mapping_form(account_id, temp_id)
+        data["row_description"] = ["Supermarkt", "Gehalt", ""]
+        data["row_category_id"] = ["", "", ""]
+        data["row_date"] = ["2026-01-01", "2026-03-15", "2026-03-20"]
+        data["row_amount"] = ["49.99", "2500.00", "12.50"]
+        data["row_type"] = ["expense", "income", "expense"]
+        client.post("/csv-import/confirm", data=data)
+        row = conn.execute(
+            "SELECT date FROM transactions WHERE description = 'Supermarkt'"
+        ).fetchone()
+        assert row is not None
+        assert row["date"] == "2026-01-01"
+
+    def test_amount_override_is_persisted(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        temp_id = _upload_csv(client, account_id)
+        data = _mapping_form(account_id, temp_id)
+        data["row_description"] = ["Supermarkt", "Gehalt", ""]
+        data["row_category_id"] = ["", "", ""]
+        data["row_date"] = ["2026-03-01", "2026-03-15", "2026-03-20"]
+        data["row_amount"] = ["99.99", "2500.00", "12.50"]
+        data["row_type"] = ["expense", "income", "expense"]
+        client.post("/csv-import/confirm", data=data)
+        row = conn.execute(
+            "SELECT amount FROM transactions WHERE description = 'Supermarkt'"
+        ).fetchone()
+        assert row is not None
+        assert row["amount"] == pytest.approx(99.99)
+
+    def test_type_override_is_persisted(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        temp_id = _upload_csv(client, account_id)
+        data = _mapping_form(account_id, temp_id)
+        data["row_description"] = ["Supermarkt", "Gehalt", ""]
+        data["row_category_id"] = ["", "", ""]
+        data["row_date"] = ["2026-03-01", "2026-03-15", "2026-03-20"]
+        data["row_amount"] = ["49.99", "2500.00", "12.50"]
+        data["row_type"] = ["income", "income", "expense"]
+        client.post("/csv-import/confirm", data=data)
+        row = conn.execute(
+            "SELECT type FROM transactions WHERE description = 'Supermarkt'"
+        ).fetchone()
+        assert row is not None
+        assert row["type"] == "income"
 
 
 # ---------------------------------------------------------------------------

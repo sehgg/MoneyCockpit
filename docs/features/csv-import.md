@@ -48,9 +48,10 @@ Confirm import → Transactions created
 ### Step 3 – Preview, Editing & Duplicate Detection
 
 - A preview table shows all rows that would be imported after mapping.
-- Each row is checked against existing transactions on the selected account. A row is considered a duplicate when `date`, `amount`, and `description` all match an existing transaction.
+- Every field of every row is editable directly in the preview table: **date**, **amount**, **type** (income/expense), **description**, and **category**. This applies regardless of whether a corresponding column was mapped.
+- All edits are applied before duplicate detection, so the check reflects the values that will actually be inserted.
+- A row is considered a duplicate when an existing transaction on the same account matches on `date`, `amount`, and `description` (after edits have been applied).
 - Duplicate rows are highlighted and excluded from import by default. The user can manually re-include them.
-- The user can edit **description** and **category** for every row directly in the preview table, regardless of whether a description or category column was mapped. These edits override the mapped values when the import is confirmed.
 
 ### Step 4 – Confirm Import
 

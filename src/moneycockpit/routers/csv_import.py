@@ -185,6 +185,9 @@ def csv_import_confirm(
     save_profile_name: Annotated[str | None, Form()] = None,
     row_description: Annotated[list[str], Form()] = [],
     row_category_id: Annotated[list[str], Form()] = [],
+    row_date: Annotated[list[str], Form()] = [],
+    row_amount: Annotated[list[str], Form()] = [],
+    row_type: Annotated[list[str], Form()] = [],
 ) -> HTMLResponse:
     """Execute the import and render the summary page."""
     _, raw_rows = svc.parse_csv(
@@ -195,16 +198,24 @@ def csv_import_confirm(
         type_column, type_income_value, description_column, category_column,
     )
     rows = svc.map_rows(raw_rows, mapping)
-    rows = svc.detect_duplicates(db, account_id, rows)
 
-    # Apply per-row description and category overrides from the preview form
+    # Apply all per-row overrides BEFORE duplicate detection so the check
+    # reflects the values that will actually be inserted.
     for idx, row in enumerate(rows):
+        if idx < len(row_date) and row_date[idx].strip():
+            row.date = row_date[idx].strip()
+        if idx < len(row_amount) and row_amount[idx].strip():
+            row.amount = abs(float(row_amount[idx].strip()))
+        if idx < len(row_type) and row_type[idx].strip():
+            row.type_ = row_type[idx].strip()
         if idx < len(row_description):
             row.description = row_description[idx].strip() or None
         if idx < len(row_category_id):
             raw_cat = row_category_id[idx].strip()
             row.category_id_override = int(raw_cat) if raw_cat else None
             row.category_override_applied = True
+
+    rows = svc.detect_duplicates(db, account_id, rows)
 
     # Apply manual exclusions from the preview step
     excluded_set = set(excluded_rows or [])

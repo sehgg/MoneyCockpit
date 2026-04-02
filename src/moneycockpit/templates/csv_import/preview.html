@@ -6,7 +6,7 @@
 <div class="mb-6">
   <h1 class="text-2xl font-bold">Importvorschau</h1>
   <p class="text-sm text-gray-500 mt-1">
-    Bitte prüfe die Zeilen. Beschreibung und Kategorie können direkt bearbeitet werden.
+    Alle Felder können vor dem Import bearbeitet werden.
     Duplikate sind vorausgewählt zum Überspringen.
   </p>
 </div>
@@ -28,38 +28,63 @@
   <input type="hidden" name="csv_encoding" value="{{ csv_encoding }}" />
   <input type="hidden" name="save_profile_name" value="{{ save_profile_name }}" />
 
-  <div class="rounded-xl border border-gray-200 bg-white overflow-hidden mb-4">
+  <div class="rounded-xl border border-gray-200 bg-white overflow-x-auto mb-4">
     <table class="w-full text-sm">
       <thead class="bg-gray-50 border-b border-gray-200">
         <tr>
-          <th class="px-4 py-3 text-left font-medium text-gray-500 w-8">
+          <th class="px-3 py-3 w-8">
             <span class="sr-only">Überspringen</span>
           </th>
-          <th class="px-4 py-3 text-left font-medium text-gray-500">Datum</th>
-          <th class="px-4 py-3 text-left font-medium text-gray-500">Beschreibung</th>
-          <th class="px-4 py-3 text-left font-medium text-gray-500">Kategorie</th>
-          <th class="px-4 py-3 text-left font-medium text-gray-500">Typ</th>
-          <th class="px-4 py-3 text-right font-medium text-gray-500">Betrag</th>
-          <th class="px-4 py-3 text-left font-medium text-gray-500">Status</th>
+          <th class="px-3 py-3 text-left font-medium text-gray-500">Datum</th>
+          <th class="px-3 py-3 text-left font-medium text-gray-500">Betrag</th>
+          <th class="px-3 py-3 text-left font-medium text-gray-500">Typ</th>
+          <th class="px-3 py-3 text-left font-medium text-gray-500">Beschreibung</th>
+          <th class="px-3 py-3 text-left font-medium text-gray-500">Kategorie</th>
+          <th class="px-3 py-3 text-left font-medium text-gray-500">Status</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100">
         {% for row in rows %}
           <tr class="{% if row.is_duplicate %}bg-amber-50{% endif %}">
-            <td class="px-4 py-3">
+
+            <td class="px-3 py-2">
               <input type="checkbox" name="excluded_rows" value="{{ loop.index0 }}"
                 {% if row.is_duplicate %}checked{% endif %}
                 class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
             </td>
-            <td class="px-4 py-3 text-gray-700 whitespace-nowrap">{{ row.date }}</td>
-            <td class="px-4 py-3">
-              <input type="text" name="row_description" value="{{ row.description or '' }}"
-                class="w-full rounded border border-gray-200 px-2 py-1 text-sm
+
+            <td class="px-3 py-2">
+              <input type="date" name="row_date" value="{{ row.date }}" required
+                class="w-36 rounded border border-gray-200 px-2 py-1 text-sm
                        focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
             </td>
-            <td class="px-4 py-3">
+
+            <td class="px-3 py-2">
+              <input type="number" name="row_amount"
+                value="{{ '%.2f'|format(row.amount) }}"
+                step="0.01" min="0.01" required
+                class="w-28 rounded border border-gray-200 px-2 py-1 text-sm
+                       focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+            </td>
+
+            <td class="px-3 py-2">
+              <select name="row_type"
+                class="rounded border border-gray-200 px-2 py-1 text-sm
+                       focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                <option value="expense" {% if row.type_ == 'expense' %}selected{% endif %}>Ausgabe</option>
+                <option value="income"  {% if row.type_ == 'income'  %}selected{% endif %}>Einnahme</option>
+              </select>
+            </td>
+
+            <td class="px-3 py-2">
+              <input type="text" name="row_description" value="{{ row.description or '' }}"
+                class="w-48 rounded border border-gray-200 px-2 py-1 text-sm
+                       focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+            </td>
+
+            <td class="px-3 py-2">
               <select name="row_category_id"
-                class="w-full rounded border border-gray-200 px-2 py-1 text-sm
+                class="rounded border border-gray-200 px-2 py-1 text-sm
                        focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
                 <option value="">– keine –</option>
                 {% for cat in categories %}
@@ -67,19 +92,8 @@
                 {% endfor %}
               </select>
             </td>
-            <td class="px-4 py-3">
-              {% if row.type_ == 'income' %}
-                <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Einnahme</span>
-              {% else %}
-                <span class="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Ausgabe</span>
-              {% endif %}
-            </td>
-            <td class="px-4 py-3 text-right font-medium whitespace-nowrap
-              {% if row.type_ == 'income' %}text-green-600{% else %}text-red-600{% endif %}">
-              {% if row.type_ == 'income' %}+{% else %}−{% endif %}
-              {{ "%.2f"|format(row.amount)|replace(".", ",") }} €
-            </td>
-            <td class="px-4 py-3">
+
+            <td class="px-3 py-2 whitespace-nowrap">
               {% if row.is_duplicate %}
                 <span class="inline-flex items-center gap-1 text-xs text-amber-600">
                   <i data-lucide="alert-circle" class="w-3 h-3"></i>
@@ -89,6 +103,7 @@
                 <span class="text-xs text-gray-400">Neu</span>
               {% endif %}
             </td>
+
           </tr>
         {% endfor %}
       </tbody>
