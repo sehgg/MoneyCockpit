@@ -1,20 +1,23 @@
 <tr id="transaction-{{ tx.id }}" class="bg-indigo-50">
-  <td class="px-4 py-2 w-8">
-    <!-- no checkbox while editing -->
-  </td>
+  <td class="px-4 py-2 w-8"></td>
+
   <td class="px-4 py-2">
     <input type="date" name="date" value="{{ tx.date }}" required
-      class="w-36 rounded border border-gray-200 px-2 py-1 text-sm
+      id="edit-date-{{ tx.id }}"
+      class="w-full rounded border border-gray-200 px-2 py-1 text-sm
              focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
   </td>
+
   <td class="px-4 py-2">
     <input type="text" name="description" value="{{ tx.description or '' }}"
-      class="w-48 rounded border border-gray-200 px-2 py-1 text-sm
+      id="edit-desc-{{ tx.id }}"
+      class="w-full rounded border border-gray-200 px-2 py-1 text-sm
              focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
   </td>
+
   <td class="px-4 py-2">
     <select name="account_id"
-      class="rounded border border-gray-200 px-2 py-1 text-sm
+      class="w-full rounded border border-gray-200 px-2 py-1 text-sm
              focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
       {% for account in accounts %}
         <option value="{{ account.id }}"
@@ -24,9 +27,10 @@
       {% endfor %}
     </select>
   </td>
+
   <td class="px-4 py-2">
     <select name="category_id"
-      class="rounded border border-gray-200 px-2 py-1 text-sm
+      class="w-full rounded border border-gray-200 px-2 py-1 text-sm
              focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
       <option value="">– keine –</option>
       {% for cat in categories %}
@@ -37,8 +41,9 @@
       {% endfor %}
     </select>
   </td>
+
   <td class="px-4 py-2 text-right">
-    <div class="flex items-center justify-end gap-2">
+    <div class="flex items-center justify-end gap-1">
       <select name="type"
         class="rounded border border-gray-200 px-2 py-1 text-sm
                focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
@@ -48,13 +53,16 @@
       <input type="number" name="amount"
         value="{{ '%.2f'|format(tx.amount) }}"
         step="0.01" min="0.01" required
-        class="w-24 rounded border border-gray-200 px-2 py-1 text-sm
+        class="w-20 rounded border border-gray-200 px-2 py-1 text-sm
                focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
     </div>
   </td>
-  <td class="px-4 py-2 text-right">
+
+  <td class="px-4 py-2 text-right whitespace-nowrap">
     <div class="flex items-center justify-end gap-2">
       <button
+        type="button"
+        id="save-tx-{{ tx.id }}"
         hx-put="/transactions/{{ tx.id }}"
         hx-include="closest tr"
         hx-target="#transaction-{{ tx.id }}"
@@ -65,6 +73,7 @@
         Speichern
       </button>
       <button
+        type="button"
         hx-get="/transactions/{{ tx.id }}"
         hx-target="#transaction-{{ tx.id }}"
         hx-swap="outerHTML"
@@ -74,3 +83,17 @@
     </div>
   </td>
 </tr>
+<script>
+  (function () {
+    var row = document.getElementById('transaction-{{ tx.id }}');
+    var saveBtn = document.getElementById('save-tx-{{ tx.id }}');
+    row.querySelectorAll('input, select').forEach(function (el) {
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveBtn.click();
+        }
+      });
+    });
+  })();
+</script>
