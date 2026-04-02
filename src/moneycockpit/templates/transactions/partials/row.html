@@ -28,8 +28,8 @@
     <div class="flex items-center justify-end gap-2">
       <button
         hx-get="/transactions/{{ tx.id }}/edit"
-        hx-target="#form-slot"
-        hx-swap="innerHTML"
+        hx-target="#transaction-{{ tx.id }}"
+        hx-swap="outerHTML"
         class="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors">
         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
       </button>

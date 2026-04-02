@@ -1,0 +1,76 @@
+<tr id="transaction-{{ tx.id }}" class="bg-indigo-50">
+  <td class="px-4 py-2 w-8">
+    <!-- no checkbox while editing -->
+  </td>
+  <td class="px-4 py-2">
+    <input type="date" name="date" value="{{ tx.date }}" required
+      class="w-36 rounded border border-gray-200 px-2 py-1 text-sm
+             focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+  </td>
+  <td class="px-4 py-2">
+    <input type="text" name="description" value="{{ tx.description or '' }}"
+      class="w-48 rounded border border-gray-200 px-2 py-1 text-sm
+             focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+  </td>
+  <td class="px-4 py-2">
+    <select name="account_id"
+      class="rounded border border-gray-200 px-2 py-1 text-sm
+             focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
+      {% for account in accounts %}
+        <option value="{{ account.id }}"
+          {% if account.id == tx.account_id %}selected{% endif %}>
+          {{ account.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </td>
+  <td class="px-4 py-2">
+    <select name="category_id"
+      class="rounded border border-gray-200 px-2 py-1 text-sm
+             focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
+      <option value="">– keine –</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}"
+          {% if cat.id == tx.category_id %}selected{% endif %}>
+          {{ cat.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </td>
+  <td class="px-4 py-2 text-right">
+    <div class="flex items-center justify-end gap-2">
+      <select name="type"
+        class="rounded border border-gray-200 px-2 py-1 text-sm
+               focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
+        <option value="expense" {% if tx.type == 'expense' %}selected{% endif %}>Ausgabe</option>
+        <option value="income"  {% if tx.type == 'income'  %}selected{% endif %}>Einnahme</option>
+      </select>
+      <input type="number" name="amount"
+        value="{{ '%.2f'|format(tx.amount) }}"
+        step="0.01" min="0.01" required
+        class="w-24 rounded border border-gray-200 px-2 py-1 text-sm
+               focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+    </div>
+  </td>
+  <td class="px-4 py-2 text-right">
+    <div class="flex items-center justify-end gap-2">
+      <button
+        hx-put="/transactions/{{ tx.id }}"
+        hx-include="closest tr"
+        hx-target="#transaction-{{ tx.id }}"
+        hx-swap="outerHTML"
+        class="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium
+               bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">
+        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+        Speichern
+      </button>
+      <button
+        hx-get="/transactions/{{ tx.id }}"
+        hx-target="#transaction-{{ tx.id }}"
+        hx-swap="outerHTML"
+        class="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors">
+        Abbrechen
+      </button>
+    </div>
+  </td>
+</tr>

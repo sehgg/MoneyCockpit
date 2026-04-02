@@ -276,6 +276,98 @@ class TestTransactionsCreate:
         assert "text-green-600" in r.text
 
 
+class TestTransactionRow:
+    def test_get_returns_200(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        tx_id = _insert_tx(conn, description="Supermarkt")
+        r = client.get(f"/transactions/{tx_id}")
+        assert r.status_code == 200
+        assert "Supermarkt" in r.text
+
+    def test_get_unknown_returns_404(self, client: TestClient) -> None:
+        assert client.get("/transactions/99999").status_code == 404
+
+    def test_get_does_not_contain_oob_swap(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        tx_id = _insert_tx(conn)
+        r = client.get(f"/transactions/{tx_id}")
+        assert "hx-swap-oob" not in r.text
+
+
+class TestTransactionsEditForm:
+    def test_returns_200(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        tx_id = _insert_tx(conn)
+        assert client.get(f"/transactions/{tx_id}/edit").status_code == 200
+
+    def test_contains_input_fields(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        tx_id = _insert_tx(conn, description="Miete")
+        r = client.get(f"/transactions/{tx_id}/edit")
+        assert 'type="date"' in r.text
+        assert 'type="number"' in r.text
+        assert "Miete" in r.text
+
+    def test_unknown_returns_404(self, client: TestClient) -> None:
+        assert client.get("/transactions/99999/edit").status_code == 404
+
+
+class TestTransactionsUpdate:
+    def test_update_returns_updated_row(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        tx_id = _insert_tx(conn, amount=10.0)
+        r = client.put(
+            f"/transactions/{tx_id}",
+            data={
+                "type": "income",
+                "amount": "99.00",
+                "date": "2026-06-01",
+                "account_id": str(account_id),
+                "description": "Gehalt",
+            },
+        )
+        assert r.status_code == 200
+        assert "Gehalt" in r.text
+        assert "99" in r.text
+
+    def test_update_does_not_contain_oob_swap(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        tx_id = _insert_tx(conn)
+        r = client.put(
+            f"/transactions/{tx_id}",
+            data={
+                "type": "expense",
+                "amount": "5.00",
+                "date": "2026-01-01",
+                "account_id": str(account_id),
+            },
+        )
+        assert "hx-swap-oob" not in r.text
+
+    def test_update_unknown_returns_404(
+        self, client: TestClient, conn: sqlite3.Connection
+    ) -> None:
+        account_id = _first_account_id(conn)
+        r = client.put(
+            "/transactions/99999",
+            data={
+                "type": "expense",
+                "amount": "1.00",
+                "date": "2026-01-01",
+                "account_id": str(account_id),
+            },
+        )
+        assert r.status_code == 404
+
+
 class TestTransactionsDelete:
     def test_deletes_and_returns_empty(
         self, client: TestClient, conn: sqlite3.Connection

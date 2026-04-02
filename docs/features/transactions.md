@@ -38,8 +38,9 @@ Transactions are the core data of MoneyCockpit. Each transaction records a singl
 - A "Zurücksetzen" link appears whenever any filter is active.
 
 ### Update
-- Clicking the edit icon loads the full edit form into the form panel, pre-filled with existing values.
-- All fields can be changed.
+- Clicking the edit icon replaces the row in-place with an inline edit form, pre-filled with existing values.
+- All fields can be changed: date, description, account, category, type, amount.
+- "Speichern" saves and restores the display row. "Abbrechen" discards changes and restores the original row.
 
 ### Delete
 - A browser confirmation dialog is shown.
@@ -57,8 +58,9 @@ Example: `+2.800,00 €` / `−120,50 €`
 |---|---|
 | Open create form | `hx-get /transactions/new` → `#form-slot innerHTML` |
 | Create transaction | `hx-post /transactions` → new `<tr>` prepended to table body; OOB clears form slot |
-| Open edit form | `hx-get /transactions/{id}/edit` → `#form-slot innerHTML` |
-| Save edit | `hx-put /transactions/{id}` → OOB `outerHTML` replaces row; main content clears form slot |
+| Open inline edit | `hx-get /transactions/{id}/edit` → `outerHTML` replaces `#transaction-{id}` with edit row |
+| Save edit | `hx-put /transactions/{id}` + `hx-include="closest tr"` → updated display row replaces `#transaction-{id}` |
+| Cancel edit | `hx-get /transactions/{id}` → original display row replaces `#transaction-{id}` |
 | Delete | `hx-delete /transactions/{id}` → row removed |
 | Filter | Standard `GET /transactions?...` form submission (full page reload) |
 

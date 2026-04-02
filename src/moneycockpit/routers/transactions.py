@@ -92,17 +92,30 @@ def transactions_create(
     )
 
 
+@router.get("/{transaction_id}", response_class=HTMLResponse)
+def transactions_row(
+    request: Request, transaction_id: int, db: DbDep
+) -> HTMLResponse:
+    """Return the display row fragment for a single transaction (used by cancel)."""
+    tx = svc.get_transaction(db, transaction_id)
+    if tx is None:
+        return HTMLResponse(status_code=404)
+    return templates.TemplateResponse(
+        request, "transactions/partials/row.html", {"tx": tx}
+    )
+
+
 @router.get("/{transaction_id}/edit", response_class=HTMLResponse)
 def transactions_edit_form(
     request: Request, transaction_id: int, db: DbDep
 ) -> HTMLResponse:
-    """Return the edit-transaction form fragment."""
+    """Return the inline edit row fragment for a single transaction."""
     tx = svc.get_transaction(db, transaction_id)
     if tx is None:
         return HTMLResponse(status_code=404)
     ctx = _form_ctx(db)
-    ctx.update({"transaction": tx, "error": None})
-    return templates.TemplateResponse(request, "transactions/partials/form.html", ctx)
+    ctx["tx"] = tx
+    return templates.TemplateResponse(request, "transactions/partials/edit_row.html", ctx)
 
 
 @router.put("/{transaction_id}", response_class=HTMLResponse)
@@ -117,7 +130,7 @@ def transactions_update(
     category_id: Annotated[int | None, Form()] = None,
     description: Annotated[str | None, Form()] = None,
 ) -> HTMLResponse:
-    """Update a transaction and return the updated row (+ OOB form clear)."""
+    """Update a transaction and return the updated display row."""
     tx = svc.update_transaction(
         db,
         transaction_id,
@@ -132,8 +145,8 @@ def transactions_update(
         return HTMLResponse(status_code=404)
     return templates.TemplateResponse(
         request,
-        "transactions/partials/row_oob.html",
-        {"transaction": tx, "is_update": True},
+        "transactions/partials/row.html",
+        {"tx": tx},
     )
 
 
