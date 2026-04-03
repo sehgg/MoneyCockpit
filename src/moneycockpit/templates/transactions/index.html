@@ -19,7 +19,8 @@
 <div id="form-slot" class="mb-6"></div>
 
 <!-- Filters -->
-<form method="get" action="/transactions" class="flex flex-wrap gap-3 mb-4">
+<form method="get" action="/transactions" class="flex flex-wrap gap-3 mb-4"
+  onsubmit="this.querySelectorAll('[name]').forEach(el => { if (!el.value) el.removeAttribute('name'); })">
   <select name="account_id"
     class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none">
     <option value="">Alle Konten</option>
