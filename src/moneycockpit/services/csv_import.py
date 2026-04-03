@@ -59,6 +59,7 @@ class MappedRow:
     is_duplicate: bool = False
     category_id_override: int | None = None
     category_override_applied: bool = False
+    to_account_id: int | None = None
 
 
 @dataclass
@@ -223,8 +224,10 @@ def execute_import(
             skipped += 1
             continue
 
-        if row.category_override_applied:
-            category_id: int | None = row.category_id_override
+        if row.type_ == "transfer":
+            category_id: int | None = None
+        elif row.category_override_applied:
+            category_id = row.category_id_override
         else:
             category_id = None
             if row.category_name:
@@ -237,10 +240,11 @@ def execute_import(
 
         conn.execute(
             """INSERT INTO transactions
-               (account_id, category_id, type, amount, date, description)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+               (account_id, to_account_id, category_id, type, amount, date, description)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (
                 account_id,
+                row.to_account_id if row.type_ == "transfer" else None,
                 category_id,
                 row.type_,
                 row.amount,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import tempfile
 import uuid
@@ -142,12 +143,17 @@ def csv_import_preview(
     rows = svc.map_rows(raw_rows, mapping)
     rows = svc.detect_duplicates(db, account_id, rows)
 
+    categories = categories_svc.list_categories(db)
+    accounts = accounts_svc.list_accounts(db)
     return templates.TemplateResponse(
         request,
         "csv_import/preview.html",
         {
             "rows": rows,
-            "categories": categories_svc.list_categories(db),
+            "categories": categories,
+            "categories_json": json.dumps([{"id": c.id, "name": c.name} for c in categories]),
+            "accounts": accounts,
+            "accounts_json": json.dumps([{"id": a.id, "name": a.name} for a in accounts]),
             "temp_id": temp_id,
             "account_id": account_id,
             "date_column": date_column,
@@ -188,6 +194,13 @@ def csv_import_confirm(
     row_date: Annotated[list[str], Form()] = [],
     row_amount: Annotated[list[str], Form()] = [],
     row_type: Annotated[list[str], Form()] = [],
+    extra_row_date: Annotated[list[str], Form()] = [],
+    extra_row_amount: Annotated[list[str], Form()] = [],
+    extra_row_type: Annotated[list[str], Form()] = [],
+    extra_row_description: Annotated[list[str], Form()] = [],
+    extra_row_category_id: Annotated[list[str], Form()] = [],
+    row_to_account_id: Annotated[list[str], Form()] = [],
+    extra_row_to_account_id: Annotated[list[str], Form()] = [],
 ) -> HTMLResponse:
     """Execute the import and render the summary page."""
     _, raw_rows = svc.parse_csv(
@@ -214,10 +227,36 @@ def csv_import_confirm(
             raw_cat = row_category_id[idx].strip()
             row.category_id_override = int(raw_cat) if raw_cat else None
             row.category_override_applied = True
+        if idx < len(row_to_account_id):
+            raw_ta = row_to_account_id[idx].strip()
+            row.to_account_id = int(raw_ta) if raw_ta else None
+
+    # Append split rows contributed by the split editor (not tied to a CSV row).
+    for i, date in enumerate(extra_row_date):
+        if not date.strip():
+            continue
+        amount_str = extra_row_amount[i].strip() if i < len(extra_row_amount) else ""
+        type_str = extra_row_type[i].strip() if i < len(extra_row_type) else "expense"
+        desc = extra_row_description[i].strip() if i < len(extra_row_description) else ""
+        cat_str = extra_row_category_id[i].strip() if i < len(extra_row_category_id) else ""
+        ta_str = extra_row_to_account_id[i].strip() if i < len(extra_row_to_account_id) else ""
+        rows.append(
+            svc.MappedRow(
+                date=date.strip(),
+                amount=abs(float(amount_str)) if amount_str else 0.01,
+                type_=type_str or "expense",
+                description=desc or None,
+                category_name=None,
+                category_id_override=int(cat_str) if cat_str else None,
+                category_override_applied=True,
+                to_account_id=int(ta_str) if ta_str else None,
+            )
+        )
 
     rows = svc.detect_duplicates(db, account_id, rows)
 
-    # Apply manual exclusions from the preview step
+    # Apply manual exclusions from the preview step.
+    # excluded_rows indices refer only to the original CSV rows (0-based).
     excluded_set = set(excluded_rows or [])
     for idx, row in enumerate(rows):
         if idx in excluded_set:
