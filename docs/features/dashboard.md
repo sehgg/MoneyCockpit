@@ -30,6 +30,8 @@ Four summary cards are shown at the top of the page:
 | Netto | Income − Expenses (green if positive, red if negative) |
 | Kontostand | Overall running balance at the last day of the period |
 
+Transfers (`type = 'transfer'`) are excluded from Einnahmen and Ausgaben — they are internal movements between the user's own accounts and do not represent real income or spending.
+
 The Kontostand includes **all** transactions up to the period end, not only those within the period — it reflects the true account balance at that point in time.
 
 ## Balance Line Chart
@@ -43,7 +45,7 @@ A Chart.js line chart shows the daily running balance over the selected period.
   - One line per **individual account**.
   - A **trendline** (dashed, no points) computed via linear regression over the overall balance.
 
-The opening balance for day 1 is computed from all transactions prior to the period start, so the chart reflects the true account state at that moment.
+The opening balance for day 1 is computed from all transactions prior to the period start, so the chart reflects the true account state at that moment. Transfers are handled as a debit from the source account and a credit to the target account, so per-account lines remain accurate. The overall balance is unaffected by transfers (they are internal movements).
 
 For periods with more than 60 days, individual data point markers are hidden to keep the chart readable.
 
@@ -60,7 +62,7 @@ Two bar charts appear side by side below the balance chart:
 
 ### Ausgaben nach Konto
 - One horizontal bar per account that has expenses in the period.
-- Income is excluded; this chart shows only where money was spent.
+- Income and transfers are excluded; this chart shows only where money was spent.
 
 ## Technical Implementation
 

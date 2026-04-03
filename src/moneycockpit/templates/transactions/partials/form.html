@@ -28,6 +28,7 @@
       <div class="flex rounded-lg border border-gray-300 overflow-hidden bg-white">
         <label class="flex-1 text-center cursor-pointer">
           <input type="radio" name="type" value="expense" class="sr-only peer"
+            id="type-expense-{{ transaction.id if is_edit else 'new' }}"
             {% if not is_edit or transaction.type == "expense" %}checked{% endif %} />
           <span class="block px-3 py-2 text-sm font-medium text-gray-600
                        peer-checked:bg-red-500 peer-checked:text-white transition-colors">
@@ -36,10 +37,20 @@
         </label>
         <label class="flex-1 text-center cursor-pointer border-l border-gray-300">
           <input type="radio" name="type" value="income" class="sr-only peer"
+            id="type-income-{{ transaction.id if is_edit else 'new' }}"
             {% if is_edit and transaction.type == "income" %}checked{% endif %} />
           <span class="block px-3 py-2 text-sm font-medium text-gray-600
                        peer-checked:bg-green-500 peer-checked:text-white transition-colors">
             Einnahme
+          </span>
+        </label>
+        <label class="flex-1 text-center cursor-pointer border-l border-gray-300">
+          <input type="radio" name="type" value="transfer" class="sr-only peer"
+            id="type-transfer-{{ transaction.id if is_edit else 'new' }}"
+            {% if is_edit and transaction.type == "transfer" %}checked{% endif %} />
+          <span class="block px-3 py-2 text-sm font-medium text-gray-600
+                       peer-checked:bg-indigo-500 peer-checked:text-white transition-colors">
+            Umbuchung
           </span>
         </label>
       </div>
@@ -86,8 +97,26 @@
       </select>
     </div>
 
-    <!-- Category -->
-    <div>
+    <!-- Target account (transfers only) -->
+    <div id="field-to-account"
+         class="{{ '' if (is_edit and transaction.type == 'transfer') else 'hidden' }} col-span-2">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Zielkonto</label>
+      <select
+        name="to_account_id"
+        id="select-to-account"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        {% for account in accounts %}
+          <option value="{{ account.id }}"
+            {% if is_edit and transaction.to_account_id == account.id %}selected{% endif %}>
+            {{ account.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Category (hidden for transfers) -->
+    <div id="field-category"
+         class="{{ 'hidden' if (is_edit and transaction.type == 'transfer') else '' }}">
       <label class="block text-xs font-medium text-gray-700 mb-1">Kategorie</label>
       <select
         name="category_id"
@@ -130,3 +159,22 @@
 
   </form>
 </div>
+
+<script>
+  (function () {
+    var radios = document.querySelectorAll('input[name="type"]');
+    var fieldToAccount = document.getElementById('field-to-account');
+    var fieldCategory = document.getElementById('field-category');
+    var selectToAccount = document.getElementById('select-to-account');
+
+    function onTypeChange() {
+      var isTransfer = document.querySelector('input[name="type"]:checked').value === 'transfer';
+      fieldToAccount.classList.toggle('hidden', !isTransfer);
+      fieldCategory.classList.toggle('hidden', isTransfer);
+      selectToAccount.required = isTransfer;
+    }
+
+    radios.forEach(function (r) { r.addEventListener('change', onTypeChange); });
+    onTypeChange();
+  })();
+</script>

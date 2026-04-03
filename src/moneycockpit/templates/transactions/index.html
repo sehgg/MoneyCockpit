@@ -35,8 +35,9 @@
   <select name="type_filter"
     class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none">
     <option value="">Alle Typen</option>
-    <option value="income"  {% if filter_type == "income"  %}selected{% endif %}>Einnahmen</option>
-    <option value="expense" {% if filter_type == "expense" %}selected{% endif %}>Ausgaben</option>
+    <option value="income"   {% if filter_type == "income"   %}selected{% endif %}>Einnahmen</option>
+    <option value="expense"  {% if filter_type == "expense"  %}selected{% endif %}>Ausgaben</option>
+    <option value="transfer" {% if filter_type == "transfer" %}selected{% endif %}>Umbuchungen</option>
   </select>
 
   <input type="date" name="date_from" value="{{ filter_date_from }}"

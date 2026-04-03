@@ -251,17 +251,31 @@ def _balance_timeline(
     Returns:
         BalanceChartData with labels, per-account series, overall series, and trend.
     """
-    # Opening balances before the period
+    # Opening balances before the period.
+    # Transfers are handled as a debit from account_id and a credit to to_account_id
+    # so that per-account balances stay accurate.
     opening_rows = conn.execute(
         """
-        SELECT a.id, a.name,
-               COALESCE(SUM(CASE WHEN t.type='income' THEN t.amount ELSE -t.amount END), 0) AS balance
+        SELECT a.id, a.name, COALESCE(SUM(delta), 0) AS balance
         FROM accounts a
-        LEFT JOIN transactions t ON t.account_id = a.id AND t.date < ?
+        LEFT JOIN (
+            SELECT account_id AS aid,
+                   CASE WHEN type='income' THEN amount ELSE -amount END AS delta
+            FROM transactions
+            WHERE type IN ('income', 'expense') AND date < ?
+            UNION ALL
+            SELECT account_id, -amount
+            FROM transactions
+            WHERE type = 'transfer' AND date < ?
+            UNION ALL
+            SELECT to_account_id, amount
+            FROM transactions
+            WHERE type = 'transfer' AND to_account_id IS NOT NULL AND date < ?
+        ) tx ON tx.aid = a.id
         GROUP BY a.id, a.name
         ORDER BY a.name COLLATE NOCASE
         """,
-        (str(date_from),),
+        (str(date_from), str(date_from), str(date_from)),
     ).fetchall()
 
     account_ids = [r["id"] for r in opening_rows]
@@ -271,13 +285,24 @@ def _balance_timeline(
     # Daily deltas within the period
     delta_rows = conn.execute(
         """
-        SELECT t.date, t.account_id,
-               SUM(CASE WHEN t.type='income' THEN t.amount ELSE -t.amount END) AS delta
-        FROM transactions t
-        WHERE t.date >= ? AND t.date <= ?
-        GROUP BY t.date, t.account_id
+        SELECT date, account_id, SUM(delta) AS delta
+        FROM (
+            SELECT date, account_id,
+                   CASE WHEN type='income' THEN amount ELSE -amount END AS delta
+            FROM transactions
+            WHERE type IN ('income', 'expense') AND date >= ? AND date <= ?
+            UNION ALL
+            SELECT date, account_id, -amount
+            FROM transactions
+            WHERE type = 'transfer' AND date >= ? AND date <= ?
+            UNION ALL
+            SELECT date, to_account_id, amount
+            FROM transactions
+            WHERE type = 'transfer' AND to_account_id IS NOT NULL AND date >= ? AND date <= ?
+        ) sub
+        GROUP BY date, account_id
         """,
-        (str(date_from), str(date_to)),
+        (str(date_from), str(date_to), str(date_from), str(date_to), str(date_from), str(date_to)),
     ).fetchall()
 
     deltas: dict[str, dict[int, float]] = {}

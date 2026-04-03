@@ -7,9 +7,17 @@
   <td class="px-4 py-3">
     <span class="text-gray-900">{{ tx.description or "–" }}</span>
   </td>
-  <td class="px-4 py-3 text-gray-600">{{ tx.account_name }}</td>
+  <td class="px-4 py-3 text-gray-600">
+    {% if tx.type == "transfer" %}
+      {{ tx.account_name }} → {{ tx.to_account_name }}
+    {% else %}
+      {{ tx.account_name }}
+    {% endif %}
+  </td>
   <td class="px-4 py-3">
-    {% if tx.category_name %}
+    {% if tx.type == "transfer" %}
+      <span class="text-gray-400 text-xs">–</span>
+    {% elif tx.category_name %}
       <div class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
            style="background-color: {{ tx.category_color }}22; color: {{ tx.category_color }}">
         <i data-lucide="{{ tx.category_icon }}" class="w-3 h-3"></i>
@@ -20,8 +28,12 @@
     {% endif %}
   </td>
   <td class="px-4 py-3 text-right font-medium whitespace-nowrap
-             {{ 'text-green-600' if tx.type == 'income' else 'text-red-600' }}">
-    {{ "+" if tx.type == "income" else "−" }}
+             {% if tx.type == 'income' %}text-green-600
+             {% elif tx.type == 'expense' %}text-red-600
+             {% else %}text-indigo-600{% endif %}">
+    {% if tx.type == "income" %}+
+    {% elif tx.type == "expense" %}−
+    {% else %}⇄{% endif %}
     {{ "%.2f"|format(tx.amount) | replace(".", ",") }} €
   </td>
   <td class="px-4 py-3 text-right">

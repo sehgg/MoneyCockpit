@@ -74,6 +74,7 @@ def transactions_create(
     type_: Annotated[str, Form(alias="type")],
     amount: Annotated[float, Form()],
     date: Annotated[str, Form()],
+    to_account_id: Annotated[int | None, Form()] = None,
     category_id: Annotated[int | None, Form()] = None,
     description: Annotated[str | None, Form()] = None,
 ) -> HTMLResponse:
@@ -84,6 +85,7 @@ def transactions_create(
         type_=type_,
         amount=amount,
         date=date,
+        to_account_id=to_account_id or None,
         category_id=category_id or None,
         description=description or None,
     )
@@ -127,6 +129,7 @@ def transactions_update(
     type_: Annotated[str, Form(alias="type")],
     amount: Annotated[float, Form()],
     date: Annotated[str, Form()],
+    to_account_id: Annotated[int | None, Form()] = None,
     category_id: Annotated[int | None, Form()] = None,
     description: Annotated[str | None, Form()] = None,
 ) -> HTMLResponse:
@@ -138,6 +141,7 @@ def transactions_update(
         type_=type_,
         amount=amount,
         date=date,
+        to_account_id=to_account_id or None,
         category_id=category_id or None,
         description=description or None,
     )

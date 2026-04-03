@@ -2,20 +2,25 @@
 
 ## Overview
 
-Transactions are the core data of MoneyCockpit. Each transaction records a single income or expense event, linked to an account and optionally to a category.
+Transactions are the core data of MoneyCockpit. Each transaction records an income, expense, or account transfer event, linked to an account and optionally to a category.
 
 ## Data Model
 
 | Field | Type | Description |
 |---|---|---|
 | `id` | integer | Primary key |
-| `account_id` | integer (FK) | The account this transaction belongs to |
-| `category_id` | integer (FK, nullable) | Optional category |
-| `type` | `income` \| `expense` | Direction of the money flow |
+| `account_id` | integer (FK) | The source account (all types) |
+| `to_account_id` | integer (FK, nullable) | Target account — only set for transfers |
+| `category_id` | integer (FK, nullable) | Optional category (not used for transfers) |
+| `type` | `income` \| `expense` \| `transfer` | Direction of the money flow |
 | `amount` | real | Positive monetary value in EUR |
 | `date` | text (ISO 8601) | Transaction date, e.g. `2026-03-15` |
 | `description` | text (nullable) | Free-text note |
 | `created_at` | text | Row creation timestamp |
+
+### Transfer type
+
+A transfer (`type = 'transfer'`) moves money between two of the user's own accounts. It carries a mandatory `to_account_id` (target account) and no category. Transfers are excluded from all expense aggregations in the Dashboard (KPI cards, category chart, account chart) because they do not represent actual spending. Both the source and target account balances are updated correctly in the balance timeline chart.
 
 ## Functionality
 
@@ -32,7 +37,7 @@ Transactions are the core data of MoneyCockpit. Each transaction records a singl
 ### Filter
 - The table can be filtered by any combination of:
   - **Account** — dropdown with all accounts
-  - **Type** — "Einnahmen" / "Ausgaben"
+  - **Type** — "Einnahmen" / "Ausgaben" / "Umbuchungen"
   - **Date range** — from / to date pickers
 - Filters are applied via a standard HTML `<form method="get">` — no JavaScript required.
 - A "Zurücksetzen" link appears whenever any filter is active.
@@ -48,9 +53,17 @@ Transactions are the core data of MoneyCockpit. Each transaction records a singl
 
 ## Amount Display
 
-Amounts are formatted in German locale: decimal comma, thousands separator, two decimal places, followed by `€`. The sign prefix (`+` / `−`) indicates income or expense.
+Amounts are formatted in German locale: decimal comma, thousands separator, two decimal places, followed by `€`. The sign prefix indicates the transaction type:
 
-Example: `+2.800,00 €` / `−120,50 €`
+| Type | Prefix | Colour |
+|---|---|---|
+| income | `+` | green |
+| expense | `−` | red |
+| transfer | `⇄` | indigo |
+
+Example: `+2.800,00 €` / `−120,50 €` / `⇄ 500,00 €`
+
+For transfers the account column shows `Quellkonto → Zielkonto`.
 
 ## UI Behaviour (HTMX)
 
