@@ -276,34 +276,10 @@ class TestDetectDuplicates:
         result = svc.detect_duplicates(conn, _first_account_id(conn), rows)
         assert result[0].is_duplicate is False
 
-    def test_different_description_not_duplicate(self, conn: sqlite3.Connection) -> None:
+    def test_different_description_is_still_duplicate(self, conn: sqlite3.Connection) -> None:
         self._insert_existing(conn)
         rows = [_make_mapped_row(date="2026-03-01", amount=49.99, description="Anders")]
         result = svc.detect_duplicates(conn, _first_account_id(conn), rows)
-        assert result[0].is_duplicate is False
-
-    def test_null_description_matches_null_in_db(self, conn: sqlite3.Connection) -> None:
-        account_id = _first_account_id(conn)
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date, description)"
-            " VALUES (?, ?, ?, ?, NULL)",
-            (account_id, "expense", 10.00, "2026-03-05"),
-        )
-        conn.commit()
-        rows = [_make_mapped_row(date="2026-03-05", amount=10.00, description=None)]
-        result = svc.detect_duplicates(conn, account_id, rows)
-        assert result[0].is_duplicate is True
-
-    def test_empty_string_description_matches_null_in_db(self, conn: sqlite3.Connection) -> None:
-        account_id = _first_account_id(conn)
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date, description)"
-            " VALUES (?, ?, ?, ?, NULL)",
-            (account_id, "expense", 10.00, "2026-03-05"),
-        )
-        conn.commit()
-        rows = [_make_mapped_row(date="2026-03-05", amount=10.00, description="")]
-        result = svc.detect_duplicates(conn, account_id, rows)
         assert result[0].is_duplicate is True
 
     def test_no_existing_transactions_no_duplicates(self, conn: sqlite3.Connection) -> None:

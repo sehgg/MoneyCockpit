@@ -71,7 +71,7 @@ moneycockpit/
 | Variable / function / class names   | English    |
 | Code comments & docstrings          | English    |
 | Git commit messages                 | English    |
-| UI text (labels, buttons, messages) | **German** |
-| API error messages returned to UI   | English.   |
+| UI text (labels, buttons, messages) | German     |
+| API error messages returned to UI   | English    |
 | Documentation files                 | English    |
 | File / folder names                 | English    |

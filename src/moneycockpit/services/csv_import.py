@@ -169,8 +169,8 @@ def detect_duplicates(
     """Mark rows that already exist in the database as duplicates.
 
     A row is a duplicate when an existing transaction on the same account
-    matches on ``date``, ``amount``, and ``description`` (``NULL`` == empty
-    string).
+    matches on ``date`` and ``amount``. The description is intentionally
+    ignored so that manually edited descriptions do not prevent detection.
 
     Args:
         conn: An open database connection.
@@ -181,17 +181,15 @@ def detect_duplicates(
         The same list with :attr:`MappedRow.is_duplicate` set where applicable.
     """
     for row in rows:
-        normalised_desc = row.description or None
         existing = conn.execute(
             """
             SELECT 1 FROM transactions
             WHERE account_id = ?
               AND date = ?
               AND amount = ?
-              AND COALESCE(description, '') = COALESCE(?, '')
             LIMIT 1
             """,
-            (account_id, row.date, row.amount, normalised_desc),
+            (account_id, row.date, row.amount),
         ).fetchone()
         row.is_duplicate = existing is not None
     return rows
