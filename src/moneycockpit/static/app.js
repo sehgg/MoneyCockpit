@@ -176,6 +176,30 @@ function initAccountChart() {
 }
 
 // ---------------------------------------------------------------------------
+// Scroll position preservation
+// ---------------------------------------------------------------------------
+// When HTMX replaces a <tr> via outerHTML the browser loses its CSS scroll
+// anchor for the <main> container and jumps to a different position.
+// We save scrollTop before each swap and restore it after settlement.
+
+(function () {
+    let savedScrollTop = null;
+
+    document.addEventListener('htmx:beforeSwap', function () {
+        const main = document.querySelector('main');
+        if (main) savedScrollTop = main.scrollTop;
+    });
+
+    document.addEventListener('htmx:afterSettle', function () {
+        const main = document.querySelector('main');
+        if (main && savedScrollTop !== null) {
+            main.scrollTop = savedScrollTop;
+        }
+        savedScrollTop = null;
+    });
+})();
+
+// ---------------------------------------------------------------------------
 // Bootstrap
 // ---------------------------------------------------------------------------
 

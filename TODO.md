@@ -2,7 +2,7 @@
 
 ## Bugs & UX Fixes
 
-- [ ] **[BUG-001] Transactions:** Clicking "Edit" on a transaction that is low on the page causes the viewport to jump upward, requiring the user to scroll back down. The scroll position should remain unchanged when opening the inline edit form.
+- [x] **[BUG-001] Transactions:** Clicking "Edit" on a transaction that is low on the page causes the viewport to jump upward, requiring the user to scroll back down. The scroll position should remain unchanged when opening the inline edit form.
 - [x] **[BUG-002] Transactions:** Newly created transactions do not appear in the list until the page is refreshed. The new row should be inserted into the table immediately after saving.
 
 ## Features
