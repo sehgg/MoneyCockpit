@@ -1,0 +1,151 @@
+<div class="p-6">
+  <div class="flex items-center justify-between mb-5">
+    <h2 class="text-base font-semibold text-gray-900">Transaktion bearbeiten</h2>
+    <button type="button" onclick="closeEditModal()"
+      class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+  </div>
+
+  <form
+    hx-put="/transactions/{{ tx.id }}"
+    hx-target="#transaction-{{ tx.id }}"
+    hx-swap="outerHTML"
+    hx-on::after-request="if(event.detail.successful) closeEditModal()"
+    class="grid grid-cols-2 gap-4">
+
+    <!-- Typ -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Typ</label>
+      <div class="flex rounded-lg border border-gray-300 overflow-hidden bg-white">
+        <label class="flex-1 text-center cursor-pointer">
+          <input type="radio" name="type" value="expense" class="sr-only peer"
+            {% if tx.type == "expense" %}checked{% endif %} />
+          <span class="block px-3 py-2 text-sm font-medium text-gray-600
+                       peer-checked:bg-red-500 peer-checked:text-white transition-colors">
+            Ausgabe
+          </span>
+        </label>
+        <label class="flex-1 text-center cursor-pointer border-l border-gray-300">
+          <input type="radio" name="type" value="income" class="sr-only peer"
+            {% if tx.type == "income" %}checked{% endif %} />
+          <span class="block px-3 py-2 text-sm font-medium text-gray-600
+                       peer-checked:bg-green-500 peer-checked:text-white transition-colors">
+            Einnahme
+          </span>
+        </label>
+        <label class="flex-1 text-center cursor-pointer border-l border-gray-300">
+          <input type="radio" name="type" value="transfer" class="sr-only peer"
+            {% if tx.type == "transfer" %}checked{% endif %} />
+          <span class="block px-3 py-2 text-sm font-medium text-gray-600
+                       peer-checked:bg-indigo-500 peer-checked:text-white transition-colors">
+            Umbuchung
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Betrag -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Betrag (€)</label>
+      <input type="number" name="amount" value="{{ '%.2f'|format(tx.amount) }}"
+        step="0.01" min="0.01" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Datum -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Datum</label>
+      <input type="date" name="date" value="{{ tx.date }}" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Konto -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Konto</label>
+      <select name="account_id" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        {% for account in accounts %}
+          <option value="{{ account.id }}" {% if account.id == tx.account_id %}selected{% endif %}>
+            {{ account.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Zielkonto (nur Umbuchungen) -->
+    <div id="modal-field-to-account"
+         class="col-span-2 {{ '' if tx.type == 'transfer' else 'hidden' }}">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Zielkonto</label>
+      <select name="to_account_id" id="modal-select-to-account"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        {% for account in accounts %}
+          <option value="{{ account.id }}" {% if account.id == tx.to_account_id %}selected{% endif %}>
+            {{ account.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Kategorie (ausgeblendet bei Umbuchungen) -->
+    <div id="modal-field-category"
+         class="{{ 'hidden' if tx.type == 'transfer' else '' }}">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Kategorie</label>
+      <select name="category_id"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="">– Keine –</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if cat.id == tx.category_id %}selected{% endif %}>
+            {{ cat.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Beschreibung -->
+    <div class="col-span-2">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Beschreibung</label>
+      <input type="text" name="description" value="{{ tx.description or '' }}"
+        placeholder="Optional"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Aktionen -->
+    <div class="col-span-2 flex gap-3 pt-2 border-t border-gray-100">
+      <button type="submit"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white
+               hover:bg-indigo-700 transition-colors">
+        Speichern
+      </button>
+      <button type="button" onclick="closeEditModal()"
+        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600
+               hover:bg-gray-50 transition-colors">
+        Abbrechen
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    var radios        = document.querySelectorAll('#modal-content input[name="type"]');
+    var fieldToAcct   = document.getElementById('modal-field-to-account');
+    var fieldCat      = document.getElementById('modal-field-category');
+    var selectToAcct  = document.getElementById('modal-select-to-account');
+
+    function onTypeChange() {
+      var isTransfer = document.querySelector('#modal-content input[name="type"]:checked').value === 'transfer';
+      fieldToAcct.classList.toggle('hidden', !isTransfer);
+      fieldCat.classList.toggle('hidden', isTransfer);
+      selectToAcct.required = isTransfer;
+    }
+
+    radios.forEach(function (r) { r.addEventListener('change', onTypeChange); });
+  })();
+</script>

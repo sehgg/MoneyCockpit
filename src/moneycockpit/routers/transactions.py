@@ -117,7 +117,7 @@ def transactions_edit_form(
         return HTMLResponse(status_code=404)
     ctx = _form_ctx(db)
     ctx["tx"] = tx
-    return templates.TemplateResponse(request, "transactions/partials/edit_row.html", ctx)
+    return templates.TemplateResponse(request, "transactions/partials/edit_modal.html", ctx)
 
 
 @router.put("/{transaction_id}", response_class=HTMLResponse)

@@ -83,5 +83,29 @@
     </div>
   </main>
 
+  <!-- Edit modal (shared across all pages) -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="edit-modal-backdrop" class="absolute inset-0 bg-black/40"></div>
+    <div class="relative z-10 bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    function openEditModal() {
+      document.getElementById('edit-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+      document.getElementById('modal-content').innerHTML = '';
+    }
+    document.getElementById('edit-modal-backdrop').addEventListener('click', closeEditModal);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeEditModal();
+    });
+  </script>
+
 </body>
 </html>
