@@ -13,6 +13,7 @@
       hx-post="/transactions"
       hx-target="#transactions-body"
       hx-swap="afterbegin"
+      hx-on::after-request="if(event.detail.successful) document.getElementById('form-slot').innerHTML=''"
     {% endif %}
     class="grid grid-cols-2 gap-4">
 
