@@ -178,24 +178,23 @@ function initAccountChart() {
 // ---------------------------------------------------------------------------
 // Scroll position preservation
 // ---------------------------------------------------------------------------
-// When HTMX replaces a <tr> via outerHTML the browser loses its CSS scroll
-// anchor for the <main> container and jumps to a different position.
-// We save scrollTop before each swap and restore it after settlement.
+// body has min-h-screen (not h-screen), so it grows with content and the
+// *window* scrolls — not <main>. When HTMX replaces a <tr> via outerHTML
+// the browser loses its CSS scroll anchor and resets window.scrollY.
+// Save window.scrollY before each swap and restore it after settlement.
 
 (function () {
-    let savedScrollTop = null;
+    let savedScrollY = null;
 
     document.addEventListener('htmx:beforeSwap', function () {
-        const main = document.querySelector('main');
-        if (main) savedScrollTop = main.scrollTop;
+        savedScrollY = window.scrollY;
     });
 
     document.addEventListener('htmx:afterSettle', function () {
-        const main = document.querySelector('main');
-        if (main && savedScrollTop !== null) {
-            main.scrollTop = savedScrollTop;
+        if (savedScrollY !== null) {
+            window.scrollTo({ top: savedScrollY, behavior: 'instant' });
         }
-        savedScrollTop = null;
+        savedScrollY = null;
     });
 })();
 
