@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}MoneyCockpit{% endblock %}</title>
 
+  <!-- HTMX config: use <template> for fragment parsing so <tr> responses aren't foster-parented -->
+  <meta name="htmx-config" content='{"useTemplateFragments":true}'>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
