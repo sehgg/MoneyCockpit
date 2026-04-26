@@ -68,6 +68,8 @@ Rules:
 - Numbering is **per-prefix**, starting at `001`, incrementing sequentially.
 - IDs are **never reused** – completed or removed items leave a gap.
 - New items always get the next available number within their prefix.
+- **No sub-tasks.** Each TODO is one flat item. Detailed planning happens in plan-mode, not in TODO.md.
+- **No separate Pipeline section.** All not-yet-started features belong under `## Features`.
 
 ## Feature list
 

@@ -7,16 +7,7 @@
 
 ## Features
 
-### Backup & Restore
-- [ ] **[FEAT-001]** Configurable backup target folder in settings
-- [ ] **[FEAT-002]** Manual backup button (no autostart)
-- [ ] **[FEAT-003]** Backup format: `.zip` containing CSV dumps of all tables + raw DB file
-- [ ] **[FEAT-004]** Restore window: list of all available backups sorted by date
-- [ ] **[FEAT-005]** Full restore: replace entire DB with selected backup (no pre-backup)
-
-## Pipeline (CLAUDE.md Roadmap)
-
-- [ ] **[PIPE-001]** Budgets – monthly limits per category with progress bars
-- [ ] **[PIPE-002]** Planned Transactions – future income/expenses for balance planning
-- [ ] **[PIPE-003]** Recurring Transactions – templates for auto-generated entries
-- [ ] **[PIPE-004]** CSV Export – export as backup (standalone feature, separate from Backup & Restore)
+- [ ] **[FEAT-001]** Backup & Restore – configurable target folder, manual backup as `.zip` (CSV dumps + raw DB), restore window with list of backups
+- [ ] **[FEAT-002]** Budgets – monthly limits per category with progress bars
+- [ ] **[FEAT-003]** Planned Transactions – future income/expenses for balance planning
+- [ ] **[FEAT-004]** Recurring Transactions – templates for auto-generated entries
