@@ -41,6 +41,19 @@ moneycockpit/
 └── tests/
 ```
 
+## Project TODOs
+
+The file `TODO.md` in the root contains all open tasks for this project.
+
+**When working on this project:**
+- Check `TODO.md` at the start of each session for context
+- When a TODO is completed, mark it as done or remove it
+- When the user mentions a new task or problem during a session, 
+  add it to `TODO.md` in the appropriate section
+
+**When the user says something like** "note that", "we should later", 
+"don't forget to", "add a TODO" — always write it to `TODO.md` immediately.
+
 ## Feature list
 
 ### Core
