@@ -47,12 +47,27 @@ The file `TODO.md` in the root contains all open tasks for this project.
 
 **When working on this project:**
 - Check `TODO.md` at the start of each session for context
-- When a TODO is completed, mark it as done or remove it
+- When a TODO is completed, mark it as done
 - When the user mentions a new task or problem during a session, 
   add it to `TODO.md` in the appropriate section
 
 **When the user says something like** "note that", "we should later", 
 "don't forget to", "add a TODO" — always write it to `TODO.md` immediately.
+
+### TODO Numbering Schema
+
+Every TODO item gets a unique ID composed of a category prefix and a 3-digit zero-padded number:
+
+| Prefix    | Category                          | Example    |
+|-----------|-----------------------------------|------------|
+| `BUG-NNN` | Bugs & UX Fixes                   | `BUG-001`  |
+| `FEAT-NNN`| Features & Improvements           | `FEAT-001` |
+| `PIPE-NNN`| Pipeline / Roadmap items          | `PIPE-001` |
+
+Rules:
+- Numbering is **per-prefix**, starting at `001`, incrementing sequentially.
+- IDs are **never reused** – completed or removed items leave a gap.
+- New items always get the next available number within their prefix.
 
 ## Feature list
 
@@ -88,3 +103,4 @@ The file `TODO.md` in the root contains all open tasks for this project.
 | API error messages returned to UI   | English    |
 | Documentation files                 | English    |
 | File / folder names                 | English    |
+| TODO.md                             | English    |
