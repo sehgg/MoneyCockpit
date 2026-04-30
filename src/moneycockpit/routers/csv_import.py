@@ -17,6 +17,7 @@ from moneycockpit.database import get_db
 from moneycockpit.services import accounts as accounts_svc
 from moneycockpit.services import categories as categories_svc
 from moneycockpit.services import csv_import as svc
+from moneycockpit.services import recurring_transactions as recurring_svc
 from moneycockpit.services.csv_import import ColumnMapping
 from moneycockpit.templating import templates
 
@@ -143,8 +144,15 @@ def csv_import_preview(
     rows = svc.map_rows(raw_rows, mapping)
     rows = svc.detect_duplicates(db, account_id, rows)
 
+    # Auto-detect recurring transaction matches from saved description rules
+    rules = recurring_svc.get_description_rules(db)
+    for row in rows:
+        if row.description and row.description in rules:
+            row.recurring_id = rules[row.description]
+
     categories = categories_svc.list_categories(db)
     accounts = accounts_svc.list_accounts(db)
+    recurring_transactions = recurring_svc.list_recurring_transactions(db)
     return templates.TemplateResponse(
         request,
         "csv_import/preview.html",
@@ -154,6 +162,7 @@ def csv_import_preview(
             "categories_json": json.dumps([{"id": c.id, "name": c.name} for c in categories]),
             "accounts": accounts,
             "accounts_json": json.dumps([{"id": a.id, "name": a.name} for a in accounts]),
+            "recurring_transactions": recurring_transactions,
             "temp_id": temp_id,
             "account_id": account_id,
             "date_column": date_column,
@@ -201,6 +210,7 @@ def csv_import_confirm(
     extra_row_category_id: Annotated[list[str], Form()] = [],
     row_to_account_id: Annotated[list[str], Form()] = [],
     extra_row_to_account_id: Annotated[list[str], Form()] = [],
+    row_recurring_id: Annotated[list[str], Form()] = [],
 ) -> HTMLResponse:
     """Execute the import and render the summary page."""
     _, raw_rows = svc.parse_csv(
@@ -230,6 +240,18 @@ def csv_import_confirm(
         if idx < len(row_to_account_id):
             raw_ta = row_to_account_id[idx].strip()
             row.to_account_id = int(raw_ta) if raw_ta else None
+        # Apply recurring transaction: set recurring_id and pre-fill category
+        if idx < len(row_recurring_id):
+            raw_rid = row_recurring_id[idx].strip()
+            row.recurring_id = int(raw_rid) if raw_rid else None
+        if row.recurring_id and row.type_ != "transfer":
+            # Apply category from recurring transaction only when no explicit override
+            raw_cat = row_category_id[idx].strip() if idx < len(row_category_id) else ""
+            if not raw_cat:
+                rt = recurring_svc.get_recurring_transaction(db, row.recurring_id)
+                if rt and rt.category_id:
+                    row.category_id_override = rt.category_id
+                    row.category_override_applied = True
 
     # Append split rows contributed by the split editor (not tied to a CSV row).
     for i, date in enumerate(extra_row_date):
@@ -279,6 +301,11 @@ def csv_import_confirm(
         )
 
     result = svc.execute_import(db, account_id, rows)
+
+    # Save description → recurring_id rules for matched, imported rows
+    for row in rows:
+        if not row.is_duplicate and row.recurring_id and row.description:
+            recurring_svc.upsert_description_rule(db, row.recurring_id, row.description)
 
     # Clean up temp file
     try:

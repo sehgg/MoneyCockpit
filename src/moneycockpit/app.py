@@ -15,6 +15,7 @@ from moneycockpit.routers import (
     categories,
     csv_import,
     dashboard,
+    recurring_transactions,
     transactions,
 )
 
@@ -28,6 +29,7 @@ app.include_router(dashboard.router)
 app.include_router(accounts.router)
 app.include_router(categories.router)
 app.include_router(budgets.router)
+app.include_router(recurring_transactions.router)
 app.include_router(transactions.router)
 app.include_router(csv_import.router)
 app.include_router(backup.router)

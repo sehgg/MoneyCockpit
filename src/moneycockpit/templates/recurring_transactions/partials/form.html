@@ -1,0 +1,166 @@
+{% set is_edit = rt is not none %}
+<div class="rounded-xl border border-indigo-200 bg-indigo-50 p-5">
+  <h3 class="text-sm font-semibold mb-4">
+    {{ "Wiederkehrende Transaktion bearbeiten" if is_edit else "Neue wiederkehrende Transaktion" }}
+  </h3>
+
+  <form
+    {% if is_edit %}
+      hx-put="/recurring-transactions/{{ rt.id }}"
+      hx-target="#form-slot"
+      hx-swap="innerHTML"
+    {% else %}
+      hx-post="/recurring-transactions"
+      hx-target="#rt-body"
+      hx-swap="afterbegin"
+    {% endif %}
+    class="grid grid-cols-2 gap-4">
+
+    {% if error %}
+      <p class="col-span-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+        {{ error }}
+      </p>
+    {% endif %}
+
+    <!-- Name -->
+    <div class="col-span-2">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Name</label>
+      <input type="text" name="name"
+        value="{{ rt.name if is_edit else '' }}"
+        required placeholder="z. B. Gehalt, Miete, Netflix"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Type -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Typ</label>
+      <div class="flex rounded-lg border border-gray-300 overflow-hidden bg-white">
+        {% for val, label, active_class in [
+            ("expense",  "Ausgabe",   "peer-checked:bg-red-500 peer-checked:text-white"),
+            ("income",   "Einnahme",  "peer-checked:bg-green-500 peer-checked:text-white"),
+            ("transfer", "Umbuchung", "peer-checked:bg-indigo-500 peer-checked:text-white"),
+          ] %}
+          <label class="flex-1 text-center cursor-pointer {% if not loop.first %}border-l border-gray-300{% endif %}">
+            <input type="radio" name="type" value="{{ val }}" class="sr-only peer"
+              id="rt-type-{{ val }}-{{ rt.id if is_edit else 'new' }}"
+              {% if is_edit and rt.type == val %}checked
+              {% elif not is_edit and val == "expense" %}checked{% endif %}
+              onchange="onRtTypeChange()" />
+            <span class="block px-3 py-2 text-sm font-medium text-gray-600 {{ active_class }} transition-colors">
+              {{ label }}
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Amount -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Betrag (€)</label>
+      <input type="number" name="amount"
+        value="{{ rt.amount if is_edit else '' }}"
+        step="0.01" min="0.01" required placeholder="0,00"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Account -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Konto</label>
+      <select name="account_id" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        {% for acc in accounts %}
+          <option value="{{ acc.id }}" {% if is_edit and rt.account_id == acc.id %}selected{% endif %}>
+            {{ acc.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Target account (transfers only) -->
+    <div id="rt-field-to-account" class="{{ '' if (is_edit and rt.type == 'transfer') else 'hidden' }}">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Zielkonto</label>
+      <select name="to_account_id"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="">– wählen –</option>
+        {% for acc in accounts %}
+          <option value="{{ acc.id }}" {% if is_edit and rt.to_account_id == acc.id %}selected{% endif %}>
+            {{ acc.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Category (hidden for transfers) -->
+    <div id="rt-field-category" class="{{ 'hidden' if (is_edit and rt.type == 'transfer') else '' }}">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Kategorie</label>
+      <select name="category_id"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="">– Keine –</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if is_edit and rt.category_id == cat.id %}selected{% endif %}>
+            {{ cat.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Recurrence -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Turnus</label>
+      <select name="recurrence" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="monthly"   {% if is_edit and rt.recurrence == "monthly"   %}selected{% endif %}>Monatlich</option>
+        <option value="quarterly" {% if is_edit and rt.recurrence == "quarterly" %}selected{% endif %}>Quartalsweise</option>
+        <option value="yearly"    {% if is_edit and rt.recurrence == "yearly"    %}selected{% endif %}>Jährlich</option>
+      </select>
+    </div>
+
+    <!-- Next date -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Nächste Ausführung</label>
+      <input type="date" name="next_date"
+        value="{{ rt.next_date if is_edit else '' }}"
+        required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Start date -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Startdatum</label>
+      <input type="date" name="start_date"
+        value="{{ rt.start_date if is_edit else '' }}"
+        required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- End date (optional) -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Enddatum <span class="font-normal text-gray-400">(optional)</span></label>
+      <input type="date" name="end_date"
+        value="{{ rt.end_date if is_edit and rt.end_date else '' }}"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Actions -->
+    <div class="col-span-2 flex gap-3">
+      <button type="submit"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors">
+        {{ "Speichern" if is_edit else "Hinzufügen" }}
+      </button>
+      <button type="button"
+        onclick="document.getElementById('form-slot').innerHTML = ''"
+        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+        Abbrechen
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function onRtTypeChange() {
+    var isTransfer = document.querySelector('input[name="type"]:checked').value === 'transfer';
+    document.getElementById('rt-field-to-account').classList.toggle('hidden', !isTransfer);
+    document.getElementById('rt-field-category').classList.toggle('hidden', isTransfer);
+  }
+  onRtTypeChange();
+</script>

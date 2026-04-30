@@ -1,0 +1,51 @@
+{% set type_label = {"income": "Einnahme", "expense": "Ausgabe", "transfer": "Umbuchung"}[rt.type] %}
+{% set type_color = {"income": "text-green-700 bg-green-50", "expense": "text-red-600 bg-red-50", "transfer": "text-indigo-600 bg-indigo-50"}[rt.type] %}
+{% set recurrence_label = {"monthly": "Monatlich", "quarterly": "Quartalsweise", "yearly": "Jährlich"}[rt.recurrence] %}
+<tr id="rt-{{ rt.id }}" class="hover:bg-gray-50 transition-colors">
+  <td class="px-4 py-3 font-medium text-gray-900">{{ rt.name }}</td>
+  <td class="px-4 py-3">
+    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium {{ type_color }}">
+      {{ type_label }}
+    </span>
+  </td>
+  <td class="px-4 py-3 text-sm text-gray-700 tabular-nums">
+    {{ "%.2f"|format(rt.amount) | replace(".", ",") }} €
+  </td>
+  <td class="px-4 py-3 text-sm text-gray-600">
+    {% if rt.type == "transfer" %}
+      {{ rt.account_name }} → {{ rt.to_account_name or "–" }}
+    {% else %}
+      {{ rt.account_name }}
+    {% endif %}
+  </td>
+  <td class="px-4 py-3 text-sm text-gray-600">
+    {{ rt.category_name or "–" }}
+  </td>
+  <td class="px-4 py-3 text-sm text-gray-600">{{ recurrence_label }}</td>
+  <td class="px-4 py-3 text-sm text-gray-600">
+    {% if rt.next_occurrence %}
+      {{ rt.next_occurrence }}
+    {% else %}
+      <span class="text-xs text-gray-400 italic">Abgelaufen</span>
+    {% endif %}
+  </td>
+  <td class="px-4 py-3 text-right">
+    <div class="flex items-center justify-end gap-2">
+      <button
+        hx-get="/recurring-transactions/{{ rt.id }}/edit"
+        hx-target="#form-slot"
+        hx-swap="innerHTML"
+        class="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors">
+        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+      </button>
+      <button
+        hx-delete="/recurring-transactions/{{ rt.id }}"
+        hx-target="#rt-{{ rt.id }}"
+        hx-swap="outerHTML"
+        hx-confirm="„{{ rt.name }}" löschen?"
+        class="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50 transition-colors">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </td>
+</tr>

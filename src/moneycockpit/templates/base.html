@@ -73,6 +73,12 @@
         <i data-lucide="wallet" class="w-4 h-4"></i>
         Budgets
       </a>
+      <a href="/recurring-transactions"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
+                {% if active_page == 'recurring-transactions' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">
+        <i data-lucide="repeat" class="w-4 h-4"></i>
+        Wiederkehrend
+      </a>
       <a href="/csv-import"
          class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
                 {% if active_page == 'csv-import' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">

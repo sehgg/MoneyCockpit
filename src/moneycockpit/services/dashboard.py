@@ -8,6 +8,7 @@ from datetime import date, timedelta
 
 from moneycockpit.models.budget import BudgetProgress
 from moneycockpit.services import budgets as budget_svc
+from moneycockpit.services import recurring_transactions as recurring_svc
 
 _MONTHS_DE = [
     "Januar", "Februar", "März", "April", "Mai", "Juni",
@@ -317,6 +318,10 @@ def _balance_timeline(
     for row in delta_rows:
         deltas.setdefault(row["date"], {})[row["account_id"]] = row["delta"]
 
+    # Projected deltas for future dates from recurring transactions
+    projected = recurring_svc.get_projected_deltas(conn, date_from, date_to)
+    today = date.today()
+
     # Build time series day by day
     labels: list[str] = []
     by_account: dict[str, list[float]] = {name: [] for name in account_names}
@@ -327,6 +332,12 @@ def _balance_timeline(
         date_str = str(current)
         labels.append(date_str)
         day_deltas = deltas.get(date_str, {})
+        if current > today:
+            proj_day = projected.get(date_str, {})
+            if proj_day:
+                day_deltas = {**day_deltas}
+                for aid, delta in proj_day.items():
+                    day_deltas[aid] = day_deltas.get(aid, 0.0) + delta
         for aid, aname in zip(account_ids, account_names):
             running[aid] += day_deltas.get(aid, 0.0)
             by_account[aname].append(round(running[aid], 2))

@@ -60,6 +60,7 @@ class MappedRow:
     category_id_override: int | None = None
     category_override_applied: bool = False
     to_account_id: int | None = None
+    recurring_id: int | None = None
 
 
 @dataclass
@@ -238,8 +239,9 @@ def execute_import(
 
         conn.execute(
             """INSERT INTO transactions
-               (account_id, to_account_id, category_id, type, amount, date, description)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+               (account_id, to_account_id, category_id, type, amount, date, description,
+                recurring_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 account_id,
                 row.to_account_id if row.type_ == "transfer" else None,
@@ -248,6 +250,7 @@ def execute_import(
                 row.amount,
                 row.date,
                 row.description or None,
+                row.recurring_id,
             ),
         )
         imported += 1

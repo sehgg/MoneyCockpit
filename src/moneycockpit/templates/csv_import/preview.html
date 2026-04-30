@@ -41,6 +41,7 @@
           <th class="px-3 py-3 text-left font-medium text-gray-500">Typ</th>
           <th class="px-3 py-3 text-left font-medium text-gray-500">Beschreibung</th>
           <th class="px-3 py-3 text-left font-medium text-gray-500">Kategorie</th>
+          <th class="px-3 py-3 text-left font-medium text-gray-500">Wiederkehrend</th>
           <th class="px-3 py-3 text-left font-medium text-gray-500">Status</th>
           <th class="px-3 py-3 text-left font-medium text-gray-500">Aktionen</th>
         </tr>
@@ -109,6 +110,19 @@
                   {% endfor %}
                 </select>
               </span>
+            </td>
+
+            <td class="px-3 py-2">
+              <select name="row_recurring_id"
+                class="rounded border border-gray-200 px-2 py-1 text-sm
+                       focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400">
+                <option value="">– Keine –</option>
+                {% for rt in recurring_transactions %}
+                  <option value="{{ rt.id }}" {% if row.recurring_id == rt.id %}selected{% endif %}>
+                    {{ rt.name }}
+                  </option>
+                {% endfor %}
+              </select>
             </td>
 
             <td id="status-cell-{{ loop.index0 }}" class="px-3 py-2 whitespace-nowrap">
