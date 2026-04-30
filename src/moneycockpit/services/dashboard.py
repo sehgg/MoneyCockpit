@@ -6,6 +6,9 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from moneycockpit.models.budget import BudgetProgress
+from moneycockpit.services import budgets as budget_svc
+
 _MONTHS_DE = [
     "Januar", "Februar", "März", "April", "Mai", "Juni",
     "Juli", "August", "September", "Oktober", "November", "Dezember",
@@ -58,6 +61,9 @@ class DashboardData:
     next_year: int
     next_month: int
 
+    # Budgets
+    budget_progress: list[BudgetProgress]
+
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -94,6 +100,7 @@ def get_dashboard(
 
     cat_labels, cat_amounts, cat_colors = _expenses_by_category(conn, date_from, date_to)
     acc_labels, acc_amounts = _expenses_by_account(conn, date_from, date_to)
+    budget_progress = budget_svc.get_budgets_progress(conn, date_from, date_to, period)
 
     prev_year, prev_month, next_year, next_month = _nav_params(period, year, month)
 
@@ -118,6 +125,7 @@ def get_dashboard(
         prev_month=prev_month,
         next_year=next_year,
         next_month=next_month,
+        budget_progress=budget_progress,
     )
 
 

@@ -1,0 +1,16 @@
+{% if is_update %}
+  {# Update: OOB swap replaces existing card. Main content is empty → clears #form-slot. #}
+  {% set oob = True %}
+  {% include "budgets/partials/card.html" %}
+{% else %}
+  {# Create: main content is new card (inserted afterbegin into #budgets-list). OOB clears form. #}
+  {% set oob = False %}
+  {% include "budgets/partials/card.html" %}
+  <div id="form-slot" hx-swap-oob="true"></div>
+  <script>
+    (function () {
+      var empty = document.getElementById('budgets-empty');
+      if (empty) empty.remove();
+    })();
+  </script>
+{% endif %}

@@ -134,4 +134,43 @@
 
 </div>
 
+{# ── Budgets ──────────────────────────────────────────────────────────────── #}
+<div class="rounded-xl border border-gray-200 bg-white p-5 mt-6">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-sm font-semibold text-gray-700">Budgets</h2>
+    <a href="/budgets" class="text-xs text-indigo-600 hover:underline transition-colors">Verwalten →</a>
+  </div>
+  {% if data.budget_progress %}
+    <div class="space-y-5">
+      {% for b in data.budget_progress %}
+        <div>
+          <div class="flex items-center justify-between gap-4 mb-1.5">
+            <div class="min-w-0 flex items-baseline gap-2">
+              <span class="text-sm font-medium text-gray-800 truncate">{{ b.name }}</span>
+              {% if b.category_names %}
+                <span class="text-xs text-gray-400 truncate hidden sm:inline">{{ b.category_names | join(", ") }}</span>
+              {% endif %}
+            </div>
+            <div class="shrink-0 text-sm {{ 'text-red-600 font-medium' if b.over_budget else 'text-gray-600' }}">
+              {{ "%.2f"|format(b.spent) | replace(".", ",") }} / {{ "%.2f"|format(b.scaled_limit) | replace(".", ",") }} €
+              {% if b.over_budget %}
+                <span class="text-xs text-red-500 ml-1">(+{{ "%.2f"|format(b.over_amount) | replace(".", ",") }} €)</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="h-2 rounded-full bg-gray-100 overflow-hidden">
+            <div class="h-full rounded-full transition-all {{ 'bg-red-500' if b.over_budget else 'bg-indigo-500' }}"
+                 style="width: {{ b.bar_pct }}%"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-gray-400 py-4 text-center">
+      Noch keine Budgets definiert.
+      <a href="/budgets" class="text-indigo-600 hover:underline">Budget anlegen →</a>
+    </p>
+  {% endif %}
+</div>
+
 {% endblock %}

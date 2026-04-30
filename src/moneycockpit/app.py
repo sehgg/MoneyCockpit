@@ -8,7 +8,15 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from moneycockpit.routers import accounts, backup, categories, csv_import, dashboard, transactions
+from moneycockpit.routers import (
+    accounts,
+    backup,
+    budgets,
+    categories,
+    csv_import,
+    dashboard,
+    transactions,
+)
 
 _BASE_DIR = Path(__file__).parent
 
@@ -19,6 +27,7 @@ app.mount("/static", StaticFiles(directory=str(_BASE_DIR / "static")), name="sta
 app.include_router(dashboard.router)
 app.include_router(accounts.router)
 app.include_router(categories.router)
+app.include_router(budgets.router)
 app.include_router(transactions.router)
 app.include_router(csv_import.router)
 app.include_router(backup.router)

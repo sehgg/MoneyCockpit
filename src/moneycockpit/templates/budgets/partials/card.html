@@ -1,0 +1,40 @@
+<div id="budget-{{ budget.id }}"
+     {% if oob is defined and oob %}hx-swap-oob="outerHTML:#budget-{{ budget.id }}"{% endif %}
+     class="rounded-xl border border-gray-200 bg-white p-4 flex items-start justify-between gap-4">
+  <div class="flex-1 min-w-0">
+    <div class="flex items-center gap-3 mb-2 flex-wrap">
+      <p class="font-semibold text-gray-900">{{ budget.name }}</p>
+      <span class="text-sm text-indigo-600 font-medium whitespace-nowrap">
+        {{ "%.2f"|format(budget.monthly_limit) | replace(".", ",") }} €/Monat
+      </span>
+    </div>
+    {% if budget.category_names %}
+      <div class="flex flex-wrap gap-1.5">
+        {% for cat_name in budget.category_names %}
+          <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600">
+            {{ cat_name }}
+          </span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <span class="text-xs text-gray-400 italic">Keine Kategorien zugeordnet</span>
+    {% endif %}
+  </div>
+  <div class="flex items-center gap-1 shrink-0">
+    <button
+      hx-get="/budgets/{{ budget.id }}/edit"
+      hx-target="#form-slot"
+      hx-swap="innerHTML"
+      class="rounded px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 transition-colors">
+      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+    </button>
+    <button
+      hx-delete="/budgets/{{ budget.id }}"
+      hx-target="#budget-{{ budget.id }}"
+      hx-swap="outerHTML"
+      hx-confirm="Budget „{{ budget.name }}" löschen?"
+      class="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50 transition-colors">
+      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+</div>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% set active_page = "budgets" %}
+{% block title %}Budgets – MoneyCockpit{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Budgets</h1>
+  <button
+    hx-get="/budgets/new"
+    hx-target="#form-slot"
+    hx-swap="innerHTML"
+    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors">
+    <i data-lucide="plus" class="w-4 h-4"></i>
+    Neues Budget
+  </button>
+</div>
+
+<!-- Form panel -->
+<div id="form-slot" class="mb-6"></div>
+
+<!-- Budget cards -->
+<div id="budgets-list" class="space-y-3">
+  {% for budget in budgets %}
+    {% include "budgets/partials/card.html" %}
+  {% else %}
+    <p id="budgets-empty" class="text-center py-8 text-gray-400 text-sm">
+      Noch keine Budgets angelegt.
+    </p>
+  {% endfor %}
+</div>
+{% endblock %}

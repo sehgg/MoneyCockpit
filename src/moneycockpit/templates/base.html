@@ -67,6 +67,12 @@
         <i data-lucide="tag" class="w-4 h-4"></i>
         Kategorien
       </a>
+      <a href="/budgets"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
+                {% if active_page == 'budgets' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
+        Budgets
+      </a>
       <a href="/csv-import"
          class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-indigo-50 hover:text-indigo-700 transition-colors
                 {% if active_page == 'csv-import' %}bg-indigo-50 text-indigo-700{% else %}text-gray-600{% endif %}">
