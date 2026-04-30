@@ -9,5 +9,5 @@
 
 - [x] **[FEAT-001]** Backup & Restore – configurable target folder, manual backup as `.zip` (CSV dumps + raw DB), restore window with list of backups
 - [x] **[FEAT-002]** Budgets – monthly limits per category with progress bars
-- [ ] **[FEAT-003]** Planned Transactions – future income/expenses for balance planning
+- [x] **[FEAT-003]** Planned Transactions – future income/expenses for balance planning
 - [ ] **[FEAT-004]** Recurring Transactions – templates for auto-generated entries
