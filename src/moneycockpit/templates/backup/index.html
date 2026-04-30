@@ -27,22 +27,24 @@
       Backup-Ordner
     </label>
     <div class="flex gap-3">
-      <input
-        id="backup_folder"
-        type="text"
-        name="backup_folder"
-        value="{{ backup_folder }}"
-        placeholder="/Users/name/Documents/MoneyCockpit Backups"
-        class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-      />
+      {% include "backup/partials/folder_input.html" %}
+      <button
+        type="button"
+        hx-get="/backup/pick-folder"
+        hx-target="#backup_folder"
+        hx-swap="outerHTML"
+        class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors shrink-0">
+        <i data-lucide="folder-open" class="w-4 h-4"></i>
+        Auswählen
+      </button>
       <button
         type="submit"
-        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors">
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors shrink-0">
         Speichern
       </button>
     </div>
     <p class="mt-1.5 text-xs text-gray-500">
-      Absoluter Pfad zum Ordner, in dem Backups gespeichert werden. Der Ordner wird automatisch erstellt falls nötig.
+      Ordner auswählen oder Pfad manuell eingeben. Der Ordner wird automatisch erstellt falls nötig.
     </p>
   </form>
 </div>

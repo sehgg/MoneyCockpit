@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import subprocess
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form
@@ -62,6 +63,28 @@ def create_backup(request: Request, db: DbDep) -> HTMLResponse:
         return _render(request, success=f"Backup erstellt: {zip_path.name}")
     except (ValueError, OSError) as exc:
         return _render(request, error=str(exc))
+
+
+@router.get("/pick-folder", response_class=HTMLResponse)
+def pick_folder(request: Request) -> HTMLResponse:
+    """Open a native macOS folder picker and return the updated input element.
+
+    Runs osascript to show the system folder chooser dialog.  On cancel the
+    input is returned with the previously saved value unchanged.
+    """
+    result = subprocess.run(
+        ["osascript", "-e", 'POSIX path of (choose folder with prompt "Backup-Ordner auswählen:")'],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    if result.returncode == 0:
+        folder = result.stdout.strip().rstrip("/")
+    else:
+        folder = svc.get_backup_folder()
+    return templates.TemplateResponse(
+        request, "backup/partials/folder_input.html", {"backup_folder": folder}
+    )
 
 
 @router.post("/restore/{filename}", response_class=HTMLResponse)
