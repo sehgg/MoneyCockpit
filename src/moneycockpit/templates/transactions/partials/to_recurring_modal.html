@@ -1,0 +1,168 @@
+<div class="p-6">
+  <div class="flex items-center justify-between mb-5">
+    <h2 class="text-base font-semibold text-gray-900">Wiederkehrende Vorlage anlegen</h2>
+    <button type="button" onclick="closeEditModal()"
+      class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors">
+      <i data-lucide="x" class="w-4 h-4"></i>
+    </button>
+  </div>
+
+  <form
+    hx-post="/transactions/{{ tx.id }}/to-recurring"
+    hx-target="#modal-content"
+    hx-swap="innerHTML"
+    hx-on::after-request="if(event.detail.successful) closeEditModal()"
+    class="grid grid-cols-2 gap-4">
+
+    <!-- Name -->
+    <div class="col-span-2">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Name</label>
+      <input type="text" name="name"
+        value="{{ tx.description or '' }}"
+        required placeholder="z. B. Gehalt, Miete, Netflix"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Typ -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Typ</label>
+      <div class="flex rounded-lg border border-gray-300 overflow-hidden bg-white">
+        {% for val, label, active_class in [
+            ("expense",  "Ausgabe",   "peer-checked:bg-red-500 peer-checked:text-white"),
+            ("income",   "Einnahme",  "peer-checked:bg-green-500 peer-checked:text-white"),
+            ("transfer", "Umbuchung", "peer-checked:bg-indigo-500 peer-checked:text-white"),
+          ] %}
+          <label class="flex-1 text-center cursor-pointer {% if not loop.first %}border-l border-gray-300{% endif %}">
+            <input type="radio" name="type" value="{{ val }}" class="sr-only peer"
+              {% if tx.type == val %}checked{% endif %}
+              onchange="onToRtTypeChange()" />
+            <span class="block px-3 py-2 text-sm font-medium text-gray-600 {{ active_class }} transition-colors">
+              {{ label }}
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Betrag -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Betrag (€)</label>
+      <input type="number" name="amount"
+        value="{{ '%.2f'|format(tx.amount) }}"
+        step="0.01" min="0.01" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Konto -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Konto</label>
+      <select name="account_id" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        {% for acc in accounts %}
+          <option value="{{ acc.id }}" {% if acc.id == tx.account_id %}selected{% endif %}>
+            {{ acc.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Zielkonto (nur Umbuchungen) -->
+    <div id="tort-field-to-account" class="{{ '' if tx.type == 'transfer' else 'hidden' }}">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Zielkonto</label>
+      <select name="to_account_id"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="">– wählen –</option>
+        {% for acc in accounts %}
+          <option value="{{ acc.id }}" {% if acc.id == tx.to_account_id %}selected{% endif %}>
+            {{ acc.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Kategorie (ausgeblendet bei Umbuchungen) -->
+    <div id="tort-field-category" class="{{ 'hidden' if tx.type == 'transfer' else '' }}">
+      <label class="block text-xs font-medium text-gray-700 mb-1">Kategorie</label>
+      <select name="category_id"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="">– Keine –</option>
+        {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if cat.id == tx.category_id %}selected{% endif %}>
+            {{ cat.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Turnus -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Turnus</label>
+      <select name="recurrence" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        <option value="monthly">Monatlich</option>
+        <option value="quarterly">Quartalsweise</option>
+        <option value="yearly">Jährlich</option>
+      </select>
+    </div>
+
+    <!-- Nächste Ausführung -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Nächste Ausführung</label>
+      <input type="date" name="next_date"
+        value="{{ tx.date }}" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Startdatum -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">Startdatum</label>
+      <input type="date" name="start_date"
+        value="{{ tx.date }}" required
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Enddatum (optional) -->
+    <div>
+      <label class="block text-xs font-medium text-gray-700 mb-1">
+        Enddatum <span class="font-normal text-gray-400">(optional)</span>
+      </label>
+      <input type="date" name="end_date"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm
+               focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Aktionen -->
+    <div class="col-span-2 flex gap-3 pt-2 border-t border-gray-100">
+      <button type="submit"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white
+               hover:bg-indigo-700 transition-colors">
+        Anlegen
+      </button>
+      <button type="button"
+        hx-get="/transactions/{{ tx.id }}/edit"
+        hx-target="#modal-content"
+        hx-swap="innerHTML"
+        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600
+               hover:bg-gray-50 transition-colors">
+        Zurück
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function onToRtTypeChange() {
+    var isTransfer = document.querySelector('#modal-content input[name="type"]:checked').value === 'transfer';
+    document.getElementById('tort-field-to-account').classList.toggle('hidden', !isTransfer);
+    document.getElementById('tort-field-category').classList.toggle('hidden', isTransfer);
+  }
+  lucide.createIcons();
+</script>

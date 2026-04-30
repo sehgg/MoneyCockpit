@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from moneycockpit.database import get_db
 from moneycockpit.services import accounts as accounts_svc
 from moneycockpit.services import categories as categories_svc
+from moneycockpit.services import recurring_transactions as recurring_svc
 from moneycockpit.services import transactions as svc
 from moneycockpit.templating import templates
 
@@ -95,22 +96,16 @@ def transactions_create(
 
 
 @router.get("/{transaction_id}", response_class=HTMLResponse)
-def transactions_row(
-    request: Request, transaction_id: int, db: DbDep
-) -> HTMLResponse:
+def transactions_row(request: Request, transaction_id: int, db: DbDep) -> HTMLResponse:
     """Return the display row fragment for a single transaction (used by cancel)."""
     tx = svc.get_transaction(db, transaction_id)
     if tx is None:
         return HTMLResponse(status_code=404)
-    return templates.TemplateResponse(
-        request, "transactions/partials/row.html", {"tx": tx}
-    )
+    return templates.TemplateResponse(request, "transactions/partials/row.html", {"tx": tx})
 
 
 @router.get("/{transaction_id}/edit", response_class=HTMLResponse)
-def transactions_edit_form(
-    request: Request, transaction_id: int, db: DbDep
-) -> HTMLResponse:
+def transactions_edit_form(request: Request, transaction_id: int, db: DbDep) -> HTMLResponse:
     """Return the inline edit row fragment for a single transaction."""
     tx = svc.get_transaction(db, transaction_id)
     if tx is None:
@@ -154,10 +149,64 @@ def transactions_update(
     )
 
 
-@router.delete("/{transaction_id}", response_class=HTMLResponse)
-def transactions_delete(
+@router.get("/{transaction_id}/to-recurring", response_class=HTMLResponse)
+def transactions_to_recurring_form(
     request: Request, transaction_id: int, db: DbDep
 ) -> HTMLResponse:
+    """Return the convert-to-recurring form fragment for a transaction."""
+    tx = svc.get_transaction(db, transaction_id)
+    if tx is None:
+        return HTMLResponse(status_code=404)
+    return templates.TemplateResponse(
+        request,
+        "transactions/partials/to_recurring_modal.html",
+        {
+            "tx": tx,
+            "accounts": accounts_svc.list_accounts(db),
+            "categories": categories_svc.list_categories(db),
+        },
+    )
+
+
+@router.post("/{transaction_id}/to-recurring", response_class=HTMLResponse)
+def transactions_convert_to_recurring(
+    request: Request,
+    transaction_id: int,
+    db: DbDep,
+    name: Annotated[str, Form()],
+    type_: Annotated[str, Form(alias="type")],
+    amount: Annotated[float, Form()],
+    account_id: Annotated[int, Form()],
+    recurrence: Annotated[str, Form()],
+    next_date: Annotated[str, Form()],
+    start_date: Annotated[str, Form()],
+    to_account_id: Annotated[str, Form()] = "",
+    category_id: Annotated[str, Form()] = "",
+    end_date: Annotated[str, Form()] = "",
+) -> HTMLResponse:
+    """Create a recurring transaction from a transaction and link it."""
+    if svc.get_transaction(db, transaction_id) is None:
+        return HTMLResponse(status_code=404)
+    rt = recurring_svc.create_recurring_transaction(
+        db,
+        name=name,
+        type_=type_,
+        amount=amount,
+        account_id=account_id,
+        to_account_id=int(to_account_id) if to_account_id.strip() else None,
+        category_id=int(category_id) if category_id.strip() else None,
+        recurrence=recurrence,
+        next_date=next_date,
+        start_date=start_date,
+        end_date=end_date.strip() or None,
+    )
+    svc.link_transaction_to_recurring(db, transaction_id, rt.id)
+    db.commit()
+    return HTMLResponse(content="")
+
+
+@router.delete("/{transaction_id}", response_class=HTMLResponse)
+def transactions_delete(request: Request, transaction_id: int, db: DbDep) -> HTMLResponse:
     """Delete a transaction. Returns empty content (HTMX removes the row)."""
     svc.delete_transaction(db, transaction_id)
     return HTMLResponse(content="")

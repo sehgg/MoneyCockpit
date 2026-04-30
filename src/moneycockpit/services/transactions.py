@@ -85,9 +85,7 @@ def list_transactions(
     return [_to_transaction(r) for r in conn.execute(sql, params).fetchall()]
 
 
-def get_transaction(
-    conn: sqlite3.Connection, transaction_id: int
-) -> Transaction | None:
+def get_transaction(conn: sqlite3.Connection, transaction_id: int) -> Transaction | None:
     """Return a single transaction by primary key, or None if not found.
 
     Args:
@@ -205,9 +203,25 @@ def delete_transaction(conn: sqlite3.Connection, transaction_id: int) -> None:
     conn.execute("DELETE FROM transactions WHERE id = ?", (transaction_id,))
 
 
-def bulk_delete_transactions(
-    conn: sqlite3.Connection, ids: list[int]
+def link_transaction_to_recurring(
+    conn: sqlite3.Connection,
+    transaction_id: int,
+    recurring_id: int,
 ) -> None:
+    """Set the recurring_id FK on an existing transaction.
+
+    Args:
+        conn: An open database connection.
+        transaction_id: The transaction's primary key.
+        recurring_id: The recurring transaction's primary key to link.
+    """
+    conn.execute(
+        "UPDATE transactions SET recurring_id = ? WHERE id = ?",
+        (recurring_id, transaction_id),
+    )
+
+
+def bulk_delete_transactions(conn: sqlite3.Connection, ids: list[int]) -> None:
     """Delete multiple transactions by primary key.
 
     Args:

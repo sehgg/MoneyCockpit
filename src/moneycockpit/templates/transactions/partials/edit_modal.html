@@ -117,7 +117,7 @@
     </div>
 
     <!-- Aktionen -->
-    <div class="col-span-2 flex gap-3 pt-2 border-t border-gray-100">
+    <div class="col-span-2 flex flex-wrap gap-3 pt-2 border-t border-gray-100">
       <button type="submit"
         class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white
                hover:bg-indigo-700 transition-colors">
@@ -127,6 +127,15 @@
         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600
                hover:bg-gray-50 transition-colors">
         Abbrechen
+      </button>
+      <button type="button"
+        hx-get="/transactions/{{ tx.id }}/to-recurring"
+        hx-target="#modal-content"
+        hx-swap="innerHTML"
+        class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-gray-300
+               px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+        <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+        Als Vorlage anlegen
       </button>
     </div>
   </form>
