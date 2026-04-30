@@ -47,15 +47,14 @@ def budgets_new_form(request: Request, db: DbDep) -> HTMLResponse:
 
 
 @router.post("", response_class=HTMLResponse)
-async def budgets_create(
+def budgets_create(
     request: Request,
     db: DbDep,
     name: Annotated[str, Form()],
     monthly_limit: Annotated[float, Form()],
+    category_ids: Annotated[list[int], Form()] = [],
 ) -> HTMLResponse:
     """Create a budget and return the new card (+ OOB form clear)."""
-    form_data = await request.form()
-    category_ids = [int(v) for v in form_data.getlist("category_ids")]
     try:
         budget = svc.create_budget(db, name, monthly_limit, category_ids)
     except sqlite3.IntegrityError:
@@ -93,16 +92,15 @@ def budgets_edit_form(request: Request, budget_id: int, db: DbDep) -> HTMLRespon
 
 
 @router.put("/{budget_id}", response_class=HTMLResponse)
-async def budgets_update(
+def budgets_update(
     request: Request,
     budget_id: int,
     db: DbDep,
     name: Annotated[str, Form()],
     monthly_limit: Annotated[float, Form()],
+    category_ids: Annotated[list[int], Form()] = [],
 ) -> HTMLResponse:
     """Update a budget and return the updated card (+ OOB form clear)."""
-    form_data = await request.form()
-    category_ids = [int(v) for v in form_data.getlist("category_ids")]
     try:
         budget = svc.update_budget(db, budget_id, name, monthly_limit, category_ids)
     except sqlite3.IntegrityError:
