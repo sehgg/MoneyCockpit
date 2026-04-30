@@ -92,6 +92,7 @@ Rules:
 ## Rules and Conventions
 
 * Any financial data must always stay on the local machine.
+* Fot testing use a temporary db in RAM not the real database (`~/.moneycockpit/MoneyCockpit.db`)
 
 ### Language rules
 
