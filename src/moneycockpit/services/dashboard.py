@@ -322,6 +322,19 @@ def _balance_timeline(
     projected = recurring_svc.get_projected_deltas(conn, date_from, date_to)
     today = date.today()
 
+    # When the period is entirely in the future, projected recurring transactions
+    # in the gap [today+1, date_from-1] are missing from the opening balance.
+    # Sum them in so the chart starts from the correct projected balance.
+    gap_start = today + timedelta(days=1)
+    if date_from > gap_start:
+        gap_projected = recurring_svc.get_projected_deltas(
+            conn, gap_start, date_from - timedelta(days=1)
+        )
+        for _day_proj in gap_projected.values():
+            for aid, delta in _day_proj.items():
+                if aid in running:
+                    running[aid] += delta
+
     # Build time series day by day
     labels: list[str] = []
     by_account: dict[str, list[float]] = {name: [] for name in account_names}
