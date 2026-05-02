@@ -107,7 +107,7 @@ def get_dashboard(
 
     total_income, total_expenses = _period_totals(conn, date_from, date_to)
     balance = _balance_timeline(conn, date_from, date_to)
-    closing_balance = balance.overall[-1] if balance.overall else 0.0
+    closing_balance = _actual_balance_today(conn)
 
     cat_labels, cat_amounts, cat_colors = _expenses_by_category(conn, date_from, date_to)
     acc_labels, acc_amounts = _expenses_by_account(conn, date_from, date_to)
@@ -224,6 +224,38 @@ def _nav_params(period: str, year: int, month: int) -> tuple[int, int, int, int]
 # ---------------------------------------------------------------------------
 # DB queries
 # ---------------------------------------------------------------------------
+
+
+def _actual_balance_today(conn: sqlite3.Connection) -> float:
+    """Return the real overall balance across all accounts as of today.
+
+    Args:
+        conn: An open database connection.
+
+    Returns:
+        Sum of all account balances based on transactions up to and including today.
+    """
+    today = date.today()
+    row = conn.execute(
+        """
+        SELECT COALESCE(SUM(delta), 0.0) AS balance
+        FROM (
+            SELECT CASE WHEN type = 'income' THEN amount ELSE -amount END AS delta
+            FROM transactions
+            WHERE type IN ('income', 'expense') AND date <= ?
+            UNION ALL
+            SELECT -amount
+            FROM transactions
+            WHERE type = 'transfer' AND date <= ?
+            UNION ALL
+            SELECT amount
+            FROM transactions
+            WHERE type = 'transfer' AND to_account_id IS NOT NULL AND date <= ?
+        )
+        """,
+        (str(today), str(today), str(today)),
+    ).fetchone()
+    return float(row["balance"]) if row else 0.0
 
 
 def _period_totals(conn: sqlite3.Connection, date_from: date, date_to: date) -> tuple[float, float]:
