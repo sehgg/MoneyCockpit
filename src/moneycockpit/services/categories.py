@@ -58,9 +58,7 @@ def get_category(conn: sqlite3.Connection, category_id: int) -> Category | None:
     return _to_category(row) if row else None
 
 
-def create_category(
-    conn: sqlite3.Connection, name: str, icon: str, color: str
-) -> Category:
+def create_category(conn: sqlite3.Connection, name: str, icon: str, color: str) -> Category:
     """Insert a new category and return it.
 
     Args:

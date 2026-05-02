@@ -11,7 +11,7 @@ class RecurringTransaction:
 
     id: int
     name: str
-    type: str               # income / expense / transfer
+    type: str  # income / expense / transfer
     amount: float
     account_id: int
     account_name: str
@@ -19,8 +19,8 @@ class RecurringTransaction:
     to_account_name: str | None
     category_id: int | None
     category_name: str | None
-    recurrence: str         # monthly / quarterly / yearly
-    next_date: str          # ISO date – user-defined base date for occurrence calculation
+    recurrence: str  # monthly / quarterly / yearly
+    next_date: str  # ISO date – user-defined base date for occurrence calculation
     start_date: str
     end_date: str | None
     created_at: str

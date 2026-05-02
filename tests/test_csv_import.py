@@ -536,9 +536,7 @@ class TestConfirmStep:
         assert row is not None
         assert row["category_id"] == cat_id
 
-    def test_date_override_is_persisted(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_date_override_is_persisted(self, client: TestClient, conn: sqlite3.Connection) -> None:
         account_id = _first_account_id(conn)
         temp_id = _upload_csv(client, account_id)
         data = _mapping_form(account_id, temp_id)
@@ -572,9 +570,7 @@ class TestConfirmStep:
         assert row is not None
         assert row["amount"] == pytest.approx(99.99)
 
-    def test_type_override_is_persisted(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_type_override_is_persisted(self, client: TestClient, conn: sqlite3.Connection) -> None:
         account_id = _first_account_id(conn)
         temp_id = _upload_csv(client, account_id)
         data = _mapping_form(account_id, temp_id)

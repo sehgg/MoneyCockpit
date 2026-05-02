@@ -90,7 +90,9 @@ class TestDeleteCategory:
         conn.commit()
         svc.delete_category(conn, cat.id)
         conn.commit()
-        tx = conn.execute("SELECT category_id FROM transactions WHERE account_id = ?", (account_id,)).fetchone()
+        tx = conn.execute(
+            "SELECT category_id FROM transactions WHERE account_id = ?", (account_id,)
+        ).fetchone()
         assert tx is not None
         assert tx["category_id"] is None
 
@@ -183,9 +185,7 @@ class TestCategoriesCreate:
 
 
 class TestCategoriesDelete:
-    def test_deletes_and_returns_empty(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_deletes_and_returns_empty(self, client: TestClient, conn: sqlite3.Connection) -> None:
         cat = svc.create_category(conn, "Löschbar", "gift", "#AABBCC")
         conn.commit()
         r = client.delete(f"/categories/{cat.id}")
@@ -211,9 +211,7 @@ class TestIconsCreate:
 
 
 class TestIconsDelete:
-    def test_deletes_and_returns_empty(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_deletes_and_returns_empty(self, client: TestClient, conn: sqlite3.Connection) -> None:
         icon = svc.create_icon(conn, "test-icon", "Test")
         conn.commit()
         r = client.delete(f"/categories/icons/{icon.id}")

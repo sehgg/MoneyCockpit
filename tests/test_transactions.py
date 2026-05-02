@@ -144,8 +144,12 @@ class TestListTransactions:
 
     def test_filter_by_account(self, conn: sqlite3.Connection) -> None:
         ids = [r[0] for r in conn.execute("SELECT id FROM accounts ORDER BY id").fetchall()]
-        svc.create_transaction(conn, account_id=ids[0], type_="expense", amount=10, date="2026-01-01")
-        svc.create_transaction(conn, account_id=ids[1], type_="expense", amount=20, date="2026-01-01")
+        svc.create_transaction(
+            conn, account_id=ids[0], type_="expense", amount=10, date="2026-01-01"
+        )
+        svc.create_transaction(
+            conn, account_id=ids[1], type_="expense", amount=20, date="2026-01-01"
+        )
         conn.commit()
         txs = svc.list_transactions(conn, account_id=ids[0])
         assert len(txs) == 1
@@ -178,7 +182,8 @@ class TestUpdateTransaction:
     def test_updates_fields(self, conn: sqlite3.Connection) -> None:
         tx_id = _insert_tx(conn, amount=50.0, type_="expense")
         updated = svc.update_transaction(
-            conn, tx_id,
+            conn,
+            tx_id,
             account_id=_first_account_id(conn),
             type_="income",
             amount=75.0,
@@ -193,7 +198,8 @@ class TestUpdateTransaction:
 
     def test_unknown_id_returns_none(self, conn: sqlite3.Connection) -> None:
         result = svc.update_transaction(
-            conn, 99999,
+            conn,
+            99999,
             account_id=_first_account_id(conn),
             type_="expense",
             amount=1.0,
@@ -242,9 +248,7 @@ class TestTransactionsNewForm:
 
 
 class TestTransactionsCreate:
-    def test_creates_transaction(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_creates_transaction(self, client: TestClient, conn: sqlite3.Connection) -> None:
         account_id = _first_account_id(conn)
         r = client.post(
             "/transactions",
@@ -259,9 +263,7 @@ class TestTransactionsCreate:
         assert r.status_code == 200
         assert "Testausgabe" in r.text
 
-    def test_income_shows_green_color(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_income_shows_green_color(self, client: TestClient, conn: sqlite3.Connection) -> None:
         account_id = _first_account_id(conn)
         r = client.post(
             "/transactions",
@@ -277,9 +279,7 @@ class TestTransactionsCreate:
 
 
 class TestTransactionRow:
-    def test_get_returns_200(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_get_returns_200(self, client: TestClient, conn: sqlite3.Connection) -> None:
         tx_id = _insert_tx(conn, description="Supermarkt")
         r = client.get(f"/transactions/{tx_id}")
         assert r.status_code == 200
@@ -297,15 +297,11 @@ class TestTransactionRow:
 
 
 class TestTransactionsEditForm:
-    def test_returns_200(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_returns_200(self, client: TestClient, conn: sqlite3.Connection) -> None:
         tx_id = _insert_tx(conn)
         assert client.get(f"/transactions/{tx_id}/edit").status_code == 200
 
-    def test_contains_input_fields(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_contains_input_fields(self, client: TestClient, conn: sqlite3.Connection) -> None:
         tx_id = _insert_tx(conn, description="Miete")
         r = client.get(f"/transactions/{tx_id}/edit")
         assert 'type="date"' in r.text
@@ -317,9 +313,7 @@ class TestTransactionsEditForm:
 
 
 class TestTransactionsUpdate:
-    def test_update_returns_updated_row(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_update_returns_updated_row(self, client: TestClient, conn: sqlite3.Connection) -> None:
         account_id = _first_account_id(conn)
         tx_id = _insert_tx(conn, amount=10.0)
         r = client.put(
@@ -352,9 +346,7 @@ class TestTransactionsUpdate:
         )
         assert "hx-swap-oob" not in r.text
 
-    def test_update_unknown_returns_404(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_update_unknown_returns_404(self, client: TestClient, conn: sqlite3.Connection) -> None:
         account_id = _first_account_id(conn)
         r = client.put(
             "/transactions/99999",
@@ -369,9 +361,7 @@ class TestTransactionsUpdate:
 
 
 class TestTransactionsDelete:
-    def test_deletes_and_returns_empty(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_deletes_and_returns_empty(self, client: TestClient, conn: sqlite3.Connection) -> None:
         tx_id = _insert_tx(conn)
         r = client.delete(f"/transactions/{tx_id}")
         assert r.status_code == 200
@@ -394,9 +384,7 @@ class TestBulkDeleteTransactions:
         conn.commit()
         assert svc.get_transaction(conn, id2) is not None
 
-    def test_bulk_delete_empty_list_does_nothing(
-        self, conn: sqlite3.Connection
-    ) -> None:
+    def test_bulk_delete_empty_list_does_nothing(self, conn: sqlite3.Connection) -> None:
         id1 = _insert_tx(conn)
         svc.bulk_delete_transactions(conn, [])
         conn.commit()

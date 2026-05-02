@@ -23,10 +23,10 @@ class BudgetProgress:
 
     id: int
     name: str
-    scaled_limit: float     # monthly_limit scaled to the current period
-    spent: float            # actual expenses in the period
-    percentage: float       # spent / scaled_limit * 100
-    bar_pct: float          # min(percentage, 100) for progress bar width
+    scaled_limit: float  # monthly_limit scaled to the current period
+    spent: float  # actual expenses in the period
+    percentage: float  # spent / scaled_limit * 100
+    bar_pct: float  # min(percentage, 100) for progress bar width
     over_budget: bool
-    over_amount: float      # amount over budget (0 if not over)
+    over_amount: float  # amount over budget (0 if not over)
     category_names: list[str]

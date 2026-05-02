@@ -302,9 +302,7 @@ def list_profiles(conn: sqlite3.Connection) -> list[ImportProfile]:
     return [_to_profile(r) for r in rows]
 
 
-def get_profile(
-    conn: sqlite3.Connection, profile_id: int
-) -> ImportProfile | None:
+def get_profile(conn: sqlite3.Connection, profile_id: int) -> ImportProfile | None:
     """Return a single import profile by primary key, or ``None``.
 
     Args:
@@ -314,9 +312,7 @@ def get_profile(
     Returns:
         :class:`ImportProfile` or ``None`` if not found.
     """
-    row = conn.execute(
-        _SELECT_PROFILE + " WHERE id = ?", (profile_id,)
-    ).fetchone()
+    row = conn.execute(_SELECT_PROFILE + " WHERE id = ?", (profile_id,)).fetchone()
     return _to_profile(row) if row else None
 
 

@@ -33,9 +33,7 @@ def list_accounts(conn: sqlite3.Connection) -> list[Account]:
     Returns:
         List of Account dataclasses.
     """
-    rows = conn.execute(
-        _SELECT + _GROUP + " ORDER BY a.name COLLATE NOCASE"
-    ).fetchall()
+    rows = conn.execute(_SELECT + _GROUP + " ORDER BY a.name COLLATE NOCASE").fetchall()
     return [_to_account(r) for r in rows]
 
 
@@ -49,9 +47,7 @@ def get_account(conn: sqlite3.Connection, account_id: int) -> Account | None:
     Returns:
         Account dataclass or None.
     """
-    row = conn.execute(
-        _SELECT + " WHERE a.id = ?" + _GROUP, (account_id,)
-    ).fetchone()
+    row = conn.execute(_SELECT + " WHERE a.id = ?" + _GROUP, (account_id,)).fetchone()
     return _to_account(row) if row else None
 
 
@@ -88,9 +84,7 @@ def update_account(conn: sqlite3.Connection, account_id: int, name: str) -> Acco
     Raises:
         sqlite3.IntegrityError: If the new name conflicts with an existing account.
     """
-    conn.execute(
-        "UPDATE accounts SET name = ? WHERE id = ?", (name.strip(), account_id)
-    )
+    conn.execute("UPDATE accounts SET name = ? WHERE id = ?", (name.strip(), account_id))
     return get_account(conn, account_id)
 
 
