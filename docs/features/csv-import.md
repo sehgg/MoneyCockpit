@@ -86,13 +86,23 @@ A profile stores a reusable column mapping tied to a CSV structure (e.g. a speci
 - Profiles are listed, created, edited, and deleted in the import UI.
 - Deleting a profile does not affect previously imported transactions.
 
+## Recurring Transaction Auto-Match
+
+If a recurring transaction has been used before, the import remembers the CSV `description` it was matched against and applies it automatically next time:
+
+- During preview, every row whose description exactly matches an entry in `recurring_transaction_rules` is auto-tagged with that template's `recurring_id`. The user can override the suggestion in the preview UI.
+- On confirm, the imported transaction's `recurring_id` is set so the dashboard projection knows the occurrence has been realised. The (description → recurring_id) mapping is upserted, refreshing the rule for the next import.
+- Auto-matched rows also inherit the recurring template's category if the CSV row has no explicit category override.
+- See [`recurring-transactions.md`](recurring-transactions.md) for the projection logic that consumes this back-link.
+
 ## Duplicate Detection Rules
 
-A row from the CSV is treated as a duplicate if an existing transaction on the same account matches on all three:
+A row from the CSV is treated as a duplicate if an existing transaction on the same account matches on both:
 
 1. `date` – exact match
 2. `amount` – exact match (after parsing)
-3. `description` – exact match (case-sensitive, NULL == empty string)
+
+The `description` is **intentionally not part** of the duplicate check — manually edited descriptions on previously imported transactions would otherwise prevent detection.
 
 Duplicates are skipped by default but can be re-included individually before confirming.
 

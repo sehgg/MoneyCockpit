@@ -101,7 +101,7 @@ Splitting is handled entirely in JavaScript within the preview page. The server 
 Hidden inputs `row_is_split[]` (boolean) and `row_split_group[]` (index of the original row) can optionally be included in the form for server-side logging or auditing. These are not required for correct import behaviour.
 
 ### Duplicate detection scope
-Each split transaction is checked for duplicates individually, using its own amount and description values. This means two identical splits from the same original row could both be marked as duplicates if they match existing transactions.
+Each split transaction is checked for duplicates individually, using its own date and amount (description is intentionally not part of the check — see the parent [csv-import.md](csv-import.md)). Two splits with identical date and amount may both be flagged if matching transactions exist.
 
 ## UI Text (German)
 

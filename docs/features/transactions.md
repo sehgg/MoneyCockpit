@@ -51,6 +51,11 @@ A transfer (`type = 'transfer'`) moves money between two of the user's own accou
 - A browser confirmation dialog is shown.
 - Deletion is always permitted; transactions have no dependents.
 
+### Convert to recurring
+- Any transaction can be promoted into a recurring template via a "Wiederkehrend machen" action.
+- A modal pre-fills name, type, amount, account, and category from the source transaction. The user picks the recurrence interval and start/end dates.
+- On submit, the recurring template is created and the source transaction's `recurring_id` is set to point at it — the source counts as the first realised occurrence and the dashboard projection starts at the next interval. See [`recurring-transactions.md`](recurring-transactions.md) for details.
+
 ## Amount Display
 
 Amounts are formatted in German locale: decimal comma, thousands separator, two decimal places, followed by `€`. The sign prefix indicates the transaction type:
@@ -75,6 +80,7 @@ For transfers the account column shows `Quellkonto → Zielkonto`.
 | Save edit | `hx-put /transactions/{id}` + `hx-include="closest tr"` → updated display row replaces `#transaction-{id}` |
 | Cancel edit | `hx-get /transactions/{id}` → original display row replaces `#transaction-{id}` |
 | Delete | `hx-delete /transactions/{id}` → row removed |
+| Convert to recurring | `hx-get /transactions/{id}/to-recurring` → modal; `hx-post` creates the template and links the row |
 | Filter | Standard `GET /transactions?...` form submission (full page reload) |
 
 ## Related Files
