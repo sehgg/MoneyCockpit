@@ -33,6 +33,27 @@ def conn() -> sqlite3.Connection:
     db.close()
 
 
+def insert_tx(
+    conn: sqlite3.Connection,
+    account_id: int,
+    *,
+    type_: str,
+    amount: float,
+    date: str,
+    category_id: int | None = None,
+) -> None:
+    """Insert a transaction directly via SQL (test-only helper).
+
+    Used by tests that need to populate the database without going through
+    the service layer (e.g. to set a specific date or skip validations).
+    """
+    conn.execute(
+        "INSERT INTO transactions (account_id, category_id, type, amount, date) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (account_id, category_id, type_, amount, date),
+    )
+
+
 @pytest.fixture
 def client(conn: sqlite3.Connection) -> TestClient:
     """Yield a TestClient whose get_db dependency uses the in-memory conn fixture."""

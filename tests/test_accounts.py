@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from moneycockpit.services import accounts as svc
+from tests.conftest import insert_tx
 
 # ---------------------------------------------------------------------------
 # Service tests
@@ -31,10 +32,7 @@ class TestListAccounts:
 
     def test_transaction_count_increments(self, conn: sqlite3.Connection) -> None:
         account = svc.list_accounts(conn)[0]
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 50, '2026-01-01')",
-            (account.id,),
-        )
+        insert_tx(conn, account.id, type_="expense", amount=50, date="2026-01-01")
         conn.commit()
         refreshed = svc.get_account(conn, account.id)
         assert refreshed is not None
@@ -94,10 +92,7 @@ class TestDeleteAccount:
 
     def test_raises_if_transactions_exist(self, conn: sqlite3.Connection) -> None:
         account = svc.create_account(conn, "Gebunden")
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 10, '2026-01-01')",
-            (account.id,),
-        )
+        insert_tx(conn, account.id, type_="expense", amount=10, date="2026-01-01")
         conn.commit()
         with pytest.raises(sqlite3.IntegrityError):
             svc.delete_account(conn, account.id)
@@ -158,9 +153,7 @@ class TestAccountsUpdate:
 
 
 class TestAccountsDelete:
-    def test_deletes_and_returns_empty(
-        self, client: TestClient, conn: sqlite3.Connection
-    ) -> None:
+    def test_deletes_and_returns_empty(self, client: TestClient, conn: sqlite3.Connection) -> None:
         account = svc.create_account(conn, "Löschbar")
         conn.commit()
         r = client.delete(f"/accounts/{account.id}")
@@ -171,10 +164,7 @@ class TestAccountsDelete:
         self, client: TestClient, conn: sqlite3.Connection
     ) -> None:
         account = svc.create_account(conn, "Gebunden")
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 5, '2026-01-01')",
-            (account.id,),
-        )
+        insert_tx(conn, account.id, type_="expense", amount=5, date="2026-01-01")
         conn.commit()
         r = client.delete(f"/accounts/{account.id}")
         assert r.status_code == 200

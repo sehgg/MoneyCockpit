@@ -18,6 +18,7 @@ from moneycockpit.services.dashboard import (
     _period_totals,
     get_dashboard,
 )
+from tests.conftest import insert_tx
 
 # ---------------------------------------------------------------------------
 # Linear regression
@@ -88,15 +89,16 @@ class TestPeriodBounds:
         assert start == date(2026, 12, 1)
         assert end == date(2026, 12, 31)
 
-    @pytest.mark.parametrize("month,expected_start,expected_end", [
-        (1,  date(2026, 1, 1),  date(2026, 3, 31)),
-        (4,  date(2026, 4, 1),  date(2026, 6, 30)),
-        (7,  date(2026, 7, 1),  date(2026, 9, 30)),
-        (10, date(2026, 10, 1), date(2026, 12, 31)),
-    ])
-    def test_quarter_bounds(
-        self, month: int, expected_start: date, expected_end: date
-    ) -> None:
+    @pytest.mark.parametrize(
+        "month,expected_start,expected_end",
+        [
+            (1, date(2026, 1, 1), date(2026, 3, 31)),
+            (4, date(2026, 4, 1), date(2026, 6, 30)),
+            (7, date(2026, 7, 1), date(2026, 9, 30)),
+            (10, date(2026, 10, 1), date(2026, 12, 31)),
+        ],
+    )
+    def test_quarter_bounds(self, month: int, expected_start: date, expected_end: date) -> None:
         start, end = _period_bounds("quarter", 2026, month)
         assert start == expected_start
         assert end == expected_end
@@ -109,7 +111,7 @@ class TestPeriodBounds:
     def test_week_is_monday_to_sunday(self) -> None:
         start, end = _period_bounds("week", 2026, 3)
         assert start.weekday() == 0  # Monday
-        assert end.weekday() == 6    # Sunday
+        assert end.weekday() == 6  # Sunday
         assert (end - start).days == 6
 
 
@@ -180,18 +182,9 @@ class TestPeriodTotals:
 
     def test_sums_correctly(self, conn: sqlite3.Connection) -> None:
         account_id = conn.execute("SELECT id FROM accounts LIMIT 1").fetchone()[0]
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'income', 1000, '2026-03-01')",
-            (account_id,),
-        )
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 200, '2026-03-15')",
-            (account_id,),
-        )
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 50, '2026-04-01')",
-            (account_id,),
-        )
+        insert_tx(conn, account_id, type_="income", amount=1000, date="2026-03-01")
+        insert_tx(conn, account_id, type_="expense", amount=200, date="2026-03-15")
+        insert_tx(conn, account_id, type_="expense", amount=50, date="2026-04-01")
         conn.commit()
         income, expenses = _period_totals(conn, date(2026, 3, 1), date(2026, 3, 31))
         assert income == 1000.0
@@ -211,10 +204,7 @@ class TestBalanceTimeline:
     def test_opening_balance_included(self, conn: sqlite3.Connection) -> None:
         account_id = conn.execute("SELECT id FROM accounts LIMIT 1").fetchone()[0]
         # Transaction before the period → should be part of opening balance
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'income', 500, '2026-02-15')",
-            (account_id,),
-        )
+        insert_tx(conn, account_id, type_="income", amount=500, date="2026-02-15")
         conn.commit()
         result = _balance_timeline(conn, date(2026, 3, 1), date(2026, 3, 31))
         # Opening balance 500 + no transactions in March → stays at 500
@@ -223,19 +213,13 @@ class TestBalanceTimeline:
 
     def test_running_balance_updates_on_expense(self, conn: sqlite3.Connection) -> None:
         account_id = conn.execute("SELECT id FROM accounts LIMIT 1").fetchone()[0]
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'income', 1000, '2026-03-01')",
-            (account_id,),
-        )
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 300, '2026-03-10')",
-            (account_id,),
-        )
+        insert_tx(conn, account_id, type_="income", amount=1000, date="2026-03-01")
+        insert_tx(conn, account_id, type_="expense", amount=300, date="2026-03-10")
         conn.commit()
         result = _balance_timeline(conn, date(2026, 3, 1), date(2026, 3, 31))
         # Day 1: +1000 → 1000; Day 10: -300 → 700; Day 31: still 700
         assert result.overall[0] == 1000.0
-        assert result.overall[9] == 700.0   # index 9 = March 10
+        assert result.overall[9] == 700.0  # index 9 = March 10
         assert result.overall[-1] == 700.0
 
     def test_trend_line_has_correct_length(self, conn: sqlite3.Connection) -> None:
@@ -244,9 +228,7 @@ class TestBalanceTimeline:
 
     def test_by_account_keys_match_account_names(self, conn: sqlite3.Connection) -> None:
         result = _balance_timeline(conn, date(2026, 3, 1), date(2026, 3, 31))
-        account_names = {
-            r[0] for r in conn.execute("SELECT name FROM accounts").fetchall()
-        }
+        account_names = {r[0] for r in conn.execute("SELECT name FROM accounts").fetchall()}
         assert set(result.by_account.keys()) == account_names
 
 
@@ -265,13 +247,11 @@ class TestExpensesByCategory:
     def test_groups_and_sums_by_category(self, conn: sqlite3.Connection) -> None:
         account_id = conn.execute("SELECT id FROM accounts LIMIT 1").fetchone()[0]
         cat_id = conn.execute("SELECT id FROM categories LIMIT 1").fetchone()[0]
-        conn.execute(
-            "INSERT INTO transactions (account_id, category_id, type, amount, date) VALUES (?, ?, 'expense', 50, '2026-03-01')",
-            (account_id, cat_id),
+        insert_tx(
+            conn, account_id, type_="expense", amount=50, date="2026-03-01", category_id=cat_id
         )
-        conn.execute(
-            "INSERT INTO transactions (account_id, category_id, type, amount, date) VALUES (?, ?, 'expense', 30, '2026-03-10')",
-            (account_id, cat_id),
+        insert_tx(
+            conn, account_id, type_="expense", amount=30, date="2026-03-10", category_id=cat_id
         )
         conn.commit()
         labels, amounts, colors = _expenses_by_category(conn, date(2026, 3, 1), date(2026, 3, 31))
@@ -281,9 +261,8 @@ class TestExpensesByCategory:
     def test_income_not_included(self, conn: sqlite3.Connection) -> None:
         account_id = conn.execute("SELECT id FROM accounts LIMIT 1").fetchone()[0]
         cat_id = conn.execute("SELECT id FROM categories LIMIT 1").fetchone()[0]
-        conn.execute(
-            "INSERT INTO transactions (account_id, category_id, type, amount, date) VALUES (?, ?, 'income', 1000, '2026-03-01')",
-            (account_id, cat_id),
+        insert_tx(
+            conn, account_id, type_="income", amount=1000, date="2026-03-01", category_id=cat_id
         )
         conn.commit()
         labels, amounts, _ = _expenses_by_category(conn, date(2026, 3, 1), date(2026, 3, 31))
@@ -291,10 +270,7 @@ class TestExpensesByCategory:
 
     def test_uncategorised_expenses_appended(self, conn: sqlite3.Connection) -> None:
         account_id = conn.execute("SELECT id FROM accounts LIMIT 1").fetchone()[0]
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 25, '2026-03-05')",
-            (account_id,),
-        )
+        insert_tx(conn, account_id, type_="expense", amount=25, date="2026-03-05")
         conn.commit()
         labels, amounts, _ = _expenses_by_category(conn, date(2026, 3, 1), date(2026, 3, 31))
         assert "Unkategorisiert" in labels
@@ -310,14 +286,8 @@ class TestExpensesByAccount:
 
     def test_groups_by_account(self, conn: sqlite3.Connection) -> None:
         ids = [r[0] for r in conn.execute("SELECT id FROM accounts ORDER BY id").fetchall()]
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 100, '2026-03-01')",
-            (ids[0],),
-        )
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 50, '2026-03-01')",
-            (ids[1],),
-        )
+        insert_tx(conn, ids[0], type_="expense", amount=100, date="2026-03-01")
+        insert_tx(conn, ids[1], type_="expense", amount=50, date="2026-03-01")
         conn.commit()
         labels, amounts = _expenses_by_account(conn, date(2026, 3, 1), date(2026, 3, 31))
         assert len(labels) == 2
@@ -339,14 +309,8 @@ class TestGetDashboard:
 
     def test_correct_kpis_with_data(self, conn: sqlite3.Connection) -> None:
         account_id = conn.execute("SELECT id FROM accounts LIMIT 1").fetchone()[0]
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'income', 2000, '2026-03-01')",
-            (account_id,),
-        )
-        conn.execute(
-            "INSERT INTO transactions (account_id, type, amount, date) VALUES (?, 'expense', 500, '2026-03-15')",
-            (account_id,),
-        )
+        insert_tx(conn, account_id, type_="income", amount=2000, date="2026-03-01")
+        insert_tx(conn, account_id, type_="expense", amount=500, date="2026-03-15")
         conn.commit()
         data = get_dashboard(conn, period="month", year=2026, month=3)
         assert data.total_income == 2000.0
