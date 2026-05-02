@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import tempfile
 import uuid
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.requests import Request
 from fastapi.responses import HTMLResponse
 
-from moneycockpit.database import get_db
+from moneycockpit.database import DbDep
+from moneycockpit.routers._forms import int_or_none
 from moneycockpit.services import accounts as accounts_svc
 from moneycockpit.services import categories as categories_svc
 from moneycockpit.services import csv_import as svc
@@ -22,8 +22,6 @@ from moneycockpit.services.csv_import import ColumnMapping
 from moneycockpit.templating import templates
 
 router = APIRouter(prefix="/csv-import", tags=["csv-import"])
-
-DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
 
 _TEMP_DIR = Path(tempfile.gettempdir()) / "moneycockpit_imports"
 _TEMP_DIR.mkdir(exist_ok=True)
@@ -93,9 +91,7 @@ def csv_import_map(
     data = file.file.read()
     temp_id = _save_temp_file(data)
 
-    headers, _ = svc.parse_csv(
-        _temp_path(temp_id), delimiter=csv_delimiter, encoding=csv_encoding
-    )
+    headers, _ = svc.parse_csv(_temp_path(temp_id), delimiter=csv_delimiter, encoding=csv_encoding)
 
     profile = svc.get_profile(db, profile_id) if profile_id else None
 
@@ -134,12 +130,16 @@ def csv_import_preview(
     save_profile_name: Annotated[str | None, Form()] = None,
 ) -> HTMLResponse:
     """Parse the temp CSV with the given mapping and return a preview table."""
-    _, raw_rows = svc.parse_csv(
-        _temp_path(temp_id), delimiter=csv_delimiter, encoding=csv_encoding
-    )
+    _, raw_rows = svc.parse_csv(_temp_path(temp_id), delimiter=csv_delimiter, encoding=csv_encoding)
     mapping = _mapping_from_form(
-        date_column, date_format, amount_column, amount_decimal_separator,
-        type_column, type_income_value, description_column, category_column,
+        date_column,
+        date_format,
+        amount_column,
+        amount_decimal_separator,
+        type_column,
+        type_income_value,
+        description_column,
+        category_column,
     )
     rows = svc.map_rows(raw_rows, mapping)
     rows = svc.detect_duplicates(db, account_id, rows)
@@ -213,12 +213,16 @@ def csv_import_confirm(
     row_recurring_id: Annotated[list[str], Form()] = [],
 ) -> HTMLResponse:
     """Execute the import and render the summary page."""
-    _, raw_rows = svc.parse_csv(
-        _temp_path(temp_id), delimiter=csv_delimiter, encoding=csv_encoding
-    )
+    _, raw_rows = svc.parse_csv(_temp_path(temp_id), delimiter=csv_delimiter, encoding=csv_encoding)
     mapping = _mapping_from_form(
-        date_column, date_format, amount_column, amount_decimal_separator,
-        type_column, type_income_value, description_column, category_column,
+        date_column,
+        date_format,
+        amount_column,
+        amount_decimal_separator,
+        type_column,
+        type_income_value,
+        description_column,
+        category_column,
     )
     rows = svc.map_rows(raw_rows, mapping)
 
@@ -234,16 +238,13 @@ def csv_import_confirm(
         if idx < len(row_description):
             row.description = row_description[idx].strip() or None
         if idx < len(row_category_id):
-            raw_cat = row_category_id[idx].strip()
-            row.category_id_override = int(raw_cat) if raw_cat else None
+            row.category_id_override = int_or_none(row_category_id[idx])
             row.category_override_applied = True
         if idx < len(row_to_account_id):
-            raw_ta = row_to_account_id[idx].strip()
-            row.to_account_id = int(raw_ta) if raw_ta else None
+            row.to_account_id = int_or_none(row_to_account_id[idx])
         # Apply recurring transaction: set recurring_id and pre-fill category
         if idx < len(row_recurring_id):
-            raw_rid = row_recurring_id[idx].strip()
-            row.recurring_id = int(raw_rid) if raw_rid else None
+            row.recurring_id = int_or_none(row_recurring_id[idx])
         if row.recurring_id and row.type_ != "transfer":
             # Apply category from recurring transaction only when no explicit override
             raw_cat = row_category_id[idx].strip() if idx < len(row_category_id) else ""
@@ -260,8 +261,8 @@ def csv_import_confirm(
         amount_str = extra_row_amount[i].strip() if i < len(extra_row_amount) else ""
         type_str = extra_row_type[i].strip() if i < len(extra_row_type) else "expense"
         desc = extra_row_description[i].strip() if i < len(extra_row_description) else ""
-        cat_str = extra_row_category_id[i].strip() if i < len(extra_row_category_id) else ""
-        ta_str = extra_row_to_account_id[i].strip() if i < len(extra_row_to_account_id) else ""
+        cat_value = extra_row_category_id[i] if i < len(extra_row_category_id) else None
+        ta_value = extra_row_to_account_id[i] if i < len(extra_row_to_account_id) else None
         rows.append(
             svc.MappedRow(
                 date=date.strip(),
@@ -269,9 +270,9 @@ def csv_import_confirm(
                 type_=type_str or "expense",
                 description=desc or None,
                 category_name=None,
-                category_id_override=int(cat_str) if cat_str else None,
+                category_id_override=int_or_none(cat_value),
                 category_override_applied=True,
-                to_account_id=int(ta_str) if ta_str else None,
+                to_account_id=int_or_none(ta_value),
             )
         )
 

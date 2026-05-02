@@ -5,6 +5,9 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Generator
 from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends
 
 from moneycockpit.config import APP_DIR, DB_PATH
 
@@ -34,6 +37,10 @@ def get_db() -> Generator[sqlite3.Connection, None, None]:
         conn.close()
 
 
+DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
+"""FastAPI dependency type alias for an injected database connection."""
+
+
 def init_db() -> None:
     """Ensure the app directory and database exist, then run pending migrations."""
     APP_DIR.mkdir(parents=True, exist_ok=True)
@@ -55,9 +62,7 @@ def _run_migrations(conn: sqlite3.Connection) -> None:
     Args:
         conn: An open SQLite connection.
     """
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS _schema_version (version INTEGER NOT NULL)"
-    )
+    conn.execute("CREATE TABLE IF NOT EXISTS _schema_version (version INTEGER NOT NULL)")
     row = conn.execute("SELECT version FROM _schema_version").fetchone()
     if row is None:
         conn.execute("INSERT INTO _schema_version VALUES (0)")

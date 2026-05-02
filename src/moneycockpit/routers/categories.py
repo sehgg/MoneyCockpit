@@ -5,17 +5,15 @@ from __future__ import annotations
 import sqlite3
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form
+from fastapi import APIRouter, Form
 from fastapi.requests import Request
 from fastapi.responses import HTMLResponse
 
-from moneycockpit.database import get_db
+from moneycockpit.database import DbDep
 from moneycockpit.services import categories as svc
 from moneycockpit.templating import templates
 
 router = APIRouter(prefix="/categories", tags=["categories"])
-
-DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
 
 
 def _page_ctx(db: sqlite3.Connection) -> dict:
@@ -28,9 +26,7 @@ def _page_ctx(db: sqlite3.Connection) -> dict:
 @router.get("", response_class=HTMLResponse)
 def categories_page(request: Request, db: DbDep) -> HTMLResponse:
     """Render the full categories page."""
-    return templates.TemplateResponse(
-        request, "categories/index.html", _page_ctx(db)
-    )
+    return templates.TemplateResponse(request, "categories/index.html", _page_ctx(db))
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -70,9 +66,7 @@ def categories_create(
 
 
 @router.get("/{category_id}/edit", response_class=HTMLResponse)
-def categories_edit_form(
-    request: Request, category_id: int, db: DbDep
-) -> HTMLResponse:
+def categories_edit_form(request: Request, category_id: int, db: DbDep) -> HTMLResponse:
     """Return the edit-category form fragment for the given category."""
     category = svc.get_category(db, category_id)
     if category is None:
@@ -115,9 +109,7 @@ def categories_update(
 
 
 @router.delete("/{category_id}", response_class=HTMLResponse)
-def categories_delete(
-    request: Request, category_id: int, db: DbDep
-) -> HTMLResponse:
+def categories_delete(request: Request, category_id: int, db: DbDep) -> HTMLResponse:
     """Delete a category. Returns empty content (HTMX removes the row)."""
     svc.delete_category(db, category_id)
     return HTMLResponse(content="")
@@ -146,9 +138,7 @@ def icons_create(
 
 
 @router.delete("/icons/{icon_id}", response_class=HTMLResponse)
-def icons_delete(
-    request: Request, icon_id: int, db: DbDep
-) -> HTMLResponse:
+def icons_delete(request: Request, icon_id: int, db: DbDep) -> HTMLResponse:
     """Remove an icon from the available set. Returns empty content."""
     svc.delete_icon(db, icon_id)
     return HTMLResponse(content="")

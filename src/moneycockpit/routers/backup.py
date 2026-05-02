@@ -2,21 +2,18 @@
 
 from __future__ import annotations
 
-import sqlite3
 import subprocess
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form
+from fastapi import APIRouter, Form
 from fastapi.requests import Request
 from fastapi.responses import HTMLResponse
 
-from moneycockpit.database import get_db
+from moneycockpit.database import DbDep
 from moneycockpit.services import backup as svc
 from moneycockpit.templating import templates
 
 router = APIRouter(prefix="/backup", tags=["backup"])
-
-DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
 
 
 def _render(

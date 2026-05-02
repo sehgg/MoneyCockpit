@@ -3,21 +3,18 @@
 from __future__ import annotations
 
 import dataclasses
-import sqlite3
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from fastapi.requests import Request
 from fastapi.responses import HTMLResponse
 
-from moneycockpit.database import get_db
+from moneycockpit.database import DbDep
 from moneycockpit.services import dashboard as svc
 from moneycockpit.templating import templates
 
 router = APIRouter(tags=["dashboard"])
-
-DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
 
 
 @router.get("/dashboard", response_class=HTMLResponse)

@@ -5,18 +5,16 @@ from __future__ import annotations
 import sqlite3
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form
+from fastapi import APIRouter, Form
 from fastapi.requests import Request
 from fastapi.responses import HTMLResponse
 
-from moneycockpit.database import get_db
+from moneycockpit.database import DbDep
 from moneycockpit.services import budgets as svc
 from moneycockpit.services import categories as cat_svc
 from moneycockpit.templating import templates
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
-
-DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
 
 
 @router.get("", response_class=HTMLResponse)

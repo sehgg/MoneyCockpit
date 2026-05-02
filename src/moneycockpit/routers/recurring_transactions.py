@@ -5,19 +5,18 @@ from __future__ import annotations
 import sqlite3
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form
+from fastapi import APIRouter, Form
 from fastapi.requests import Request
 from fastapi.responses import HTMLResponse
 
-from moneycockpit.database import get_db
+from moneycockpit.database import DbDep
+from moneycockpit.routers._forms import int_or_none
 from moneycockpit.services import accounts as accounts_svc
 from moneycockpit.services import categories as categories_svc
 from moneycockpit.services import recurring_transactions as svc
 from moneycockpit.templating import templates
 
 router = APIRouter(prefix="/recurring-transactions", tags=["recurring-transactions"])
-
-DbDep = Annotated[sqlite3.Connection, Depends(get_db)]
 
 
 def _page_ctx(db: sqlite3.Connection) -> dict:
@@ -31,9 +30,7 @@ def _page_ctx(db: sqlite3.Connection) -> dict:
 @router.get("", response_class=HTMLResponse)
 def recurring_page(request: Request, db: DbDep) -> HTMLResponse:
     """Render the full recurring transactions page."""
-    return templates.TemplateResponse(
-        request, "recurring_transactions/index.html", _page_ctx(db)
-    )
+    return templates.TemplateResponse(request, "recurring_transactions/index.html", _page_ctx(db))
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -73,8 +70,8 @@ def recurring_create(
         type_=type_,
         amount=amount,
         account_id=account_id,
-        to_account_id=int(to_account_id) if to_account_id.strip() else None,
-        category_id=int(category_id) if category_id.strip() else None,
+        to_account_id=int_or_none(to_account_id),
+        category_id=int_or_none(category_id),
         recurrence=recurrence,
         next_date=next_date,
         start_date=start_date,
@@ -127,8 +124,8 @@ def recurring_update(
         type_=type_,
         amount=amount,
         account_id=account_id,
-        to_account_id=int(to_account_id) if to_account_id.strip() else None,
-        category_id=int(category_id) if category_id.strip() else None,
+        to_account_id=int_or_none(to_account_id),
+        category_id=int_or_none(category_id),
         recurrence=recurrence,
         next_date=next_date,
         start_date=start_date,
