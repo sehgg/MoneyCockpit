@@ -23,4 +23,4 @@ First public release. Feature-complete for the original scope.
 - macOS only (the folder picker uses `osascript`; everything else is portable).
 - Single-user — no auth.
 
-[1.0.0]: https://github.com/your-org/moneycockpit/releases/tag/v1.0.0
+[1.0.0]: https://github.com/sehgg/MoneyCockpit/releases/tag/v1.0.0
