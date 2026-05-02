@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import sqlite3
 from datetime import date
 
@@ -139,9 +140,7 @@ def delete_budget(conn: sqlite3.Connection, budget_id: int) -> None:
     conn.execute("DELETE FROM budgets WHERE id = ?", (budget_id,))
 
 
-def _set_categories(
-    conn: sqlite3.Connection, budget_id: int, category_ids: list[int]
-) -> None:
+def _set_categories(conn: sqlite3.Connection, budget_id: int, category_ids: list[int]) -> None:
     conn.execute("DELETE FROM budget_categories WHERE budget_id = ?", (budget_id,))
     for cid in category_ids:
         conn.execute(
@@ -205,5 +204,70 @@ def get_budgets_progress(
                 category_names=budget.category_names,
             )
         )
+
+    return result
+
+
+def get_budget_projections(
+    conn: sqlite3.Connection,
+    date_from: date,
+    date_to: date,
+) -> dict[str, float]:
+    """Return projected budget deductions keyed by ISO last-day-of-month strings.
+
+    For each month whose last day falls within [date_from, date_to] AND is >= today,
+    computes remaining budget = monthly_limit - actual spending in that month.
+    Only real (non-projected) transactions count against the budget.
+
+    Args:
+        conn: An open database connection.
+        date_from: Period start (inclusive).
+        date_to: Period end (inclusive).
+
+    Returns:
+        Dict mapping ISO date strings (last days of months) to total remaining
+        budget amounts that will be deducted from the overall balance.
+    """
+    today = date.today()
+    budgets = list_budgets(conn)
+    if not budgets:
+        return {}
+
+    result: dict[str, float] = {}
+    current_month_start = date_from.replace(day=1)
+
+    while current_month_start <= date_to:
+        year, month = current_month_start.year, current_month_start.month
+        last_day_num = calendar.monthrange(year, month)[1]
+        last_day = date(year, month, last_day_num)
+
+        if last_day >= today and last_day <= date_to:
+            month_start_str = str(current_month_start)
+            month_end_str = str(last_day)
+            total_deduction = 0.0
+
+            for budget in budgets:
+                if not budget.category_ids:
+                    continue
+                placeholders = ",".join("?" * len(budget.category_ids))
+                row = conn.execute(
+                    f"""SELECT COALESCE(SUM(amount), 0.0) AS spent
+                        FROM transactions
+                        WHERE category_id IN ({placeholders})
+                          AND type = 'expense'
+                          AND date >= ? AND date <= ?""",
+                    (*budget.category_ids, month_start_str, month_end_str),
+                ).fetchone()
+                spent = float(row["spent"]) if row else 0.0
+                remaining = max(0.0, budget.monthly_limit - spent)
+                total_deduction += remaining
+
+            if total_deduction > 0.0:
+                result[str(last_day)] = total_deduction
+
+        if month == 12:
+            current_month_start = date(year + 1, 1, 1)
+        else:
+            current_month_start = date(year, month + 1, 1)
 
     return result

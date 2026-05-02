@@ -11,8 +11,18 @@ from moneycockpit.services import budgets as budget_svc
 from moneycockpit.services import recurring_transactions as recurring_svc
 
 _MONTHS_DE = [
-    "Januar", "Februar", "März", "April", "Mai", "Juni",
-    "Juli", "August", "September", "Oktober", "November", "Dezember",
+    "Januar",
+    "Februar",
+    "März",
+    "April",
+    "Mai",
+    "Juni",
+    "Juli",
+    "August",
+    "September",
+    "Oktober",
+    "November",
+    "Dezember",
 ]
 
 
@@ -25,18 +35,18 @@ _MONTHS_DE = [
 class BalanceChartData:
     """Daily running balance data for the line chart."""
 
-    labels: list[str]           # ISO date strings
-    overall: list[float]        # cumulative overall balance per day
+    labels: list[str]  # ISO date strings
+    overall: list[float]  # cumulative overall balance per day
     by_account: dict[str, list[float]]  # per-account cumulative balances
-    trend: list[float]          # linear regression over overall
+    trend: list[float]  # linear regression over overall
 
 
 @dataclass
 class DashboardData:
     """All data required to render the dashboard."""
 
-    period: str           # "week" | "month" | "quarter" | "year"
-    period_label: str     # human-readable label shown in the UI
+    period: str  # "week" | "month" | "quarter" | "year"
+    period_label: str  # human-readable label shown in the UI
     date_from: date
     date_to: date
     year: int
@@ -46,7 +56,7 @@ class DashboardData:
     total_income: float
     total_expenses: float
     net_change: float
-    closing_balance: float    # overall balance at period end
+    closing_balance: float  # overall balance at period end
 
     # Charts
     balance: BalanceChartData
@@ -183,9 +193,7 @@ def _period_label(period: str, date_from: date, year: int, month: int) -> str:
     return str(year)
 
 
-def _nav_params(
-    period: str, year: int, month: int
-) -> tuple[int, int, int, int]:
+def _nav_params(period: str, year: int, month: int) -> tuple[int, int, int, int]:
     """Return (prev_year, prev_month, next_year, next_month) for navigation links.
 
     Args:
@@ -218,9 +226,7 @@ def _nav_params(
 # ---------------------------------------------------------------------------
 
 
-def _period_totals(
-    conn: sqlite3.Connection, date_from: date, date_to: date
-) -> tuple[float, float]:
+def _period_totals(conn: sqlite3.Connection, date_from: date, date_to: date) -> tuple[float, float]:
     """Return (total_income, total_expenses) for the period.
 
     Args:
@@ -244,9 +250,7 @@ def _period_totals(
     return row["income"], row["expenses"]
 
 
-def _balance_timeline(
-    conn: sqlite3.Connection, date_from: date, date_to: date
-) -> BalanceChartData:
+def _balance_timeline(conn: sqlite3.Connection, date_from: date, date_to: date) -> BalanceChartData:
     """Build daily running balance per account and overall with a trendline.
 
     The running balance on each day equals the opening balance (all transactions
@@ -335,6 +339,19 @@ def _balance_timeline(
                 if aid in running:
                     running[aid] += delta
 
+    # Budget projections: deduct remaining (unspent) budget at the last day of each
+    # current/future month. This only affects the overall total, not individual accounts.
+    budget_projections = budget_svc.get_budget_projections(conn, date_from, date_to)
+
+    # Gap budget deductions (months whose last day falls between tomorrow and date_from-1)
+    # must be applied as an opening offset to the overall total.
+    budget_total_deducted = 0.0
+    if date_from > gap_start:
+        gap_budget = budget_svc.get_budget_projections(
+            conn, gap_start, date_from - timedelta(days=1)
+        )
+        budget_total_deducted = sum(gap_budget.values())
+
     # Build time series day by day
     labels: list[str] = []
     by_account: dict[str, list[float]] = {name: [] for name in account_names}
@@ -354,7 +371,8 @@ def _balance_timeline(
         for aid, aname in zip(account_ids, account_names):
             running[aid] += day_deltas.get(aid, 0.0)
             by_account[aname].append(round(running[aid], 2))
-        overall.append(round(sum(running[aid] for aid in account_ids), 2))
+        budget_total_deducted += budget_projections.get(date_str, 0.0)
+        overall.append(round(sum(running[aid] for aid in account_ids) - budget_total_deducted, 2))
         current += timedelta(days=1)
 
     # Linear regression for trendline
@@ -466,7 +484,7 @@ def _linear_regression(x: list[float], y: list[float]) -> tuple[float, float]:
     sum_y = sum(y)
     sum_xy = sum(xi * yi for xi, yi in zip(x, y))
     sum_x2 = sum(xi * xi for xi in x)
-    denom = n * sum_x2 - sum_x ** 2
+    denom = n * sum_x2 - sum_x**2
     if denom == 0:
         return 0.0, sum_y / n
     slope = (n * sum_xy - sum_x * sum_y) / denom
